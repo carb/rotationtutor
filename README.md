@@ -14,7 +14,7 @@ make run
 
 Open [RotationTutor](http://127.0.0.1:8765/). Upload a plain or gzip-compressed combat log, select the encounter and character, and paste or load the addon's JSON. Select a review focus and click **Analyze pull**. Use [pull.txt](testdata/pull.txt) and [rogue.json](testdata/rogue.json) to try the workflow with a synthetic pull.
 
-To run a compiled copy, use `make build` and `./bin/rotationtutor`. Pass `-port 8766` to change the port. The app binds to loopback and serves its UI and icons locally.
+To run a compiled copy, use `make build` and `./bin/rotationtutor`. Pass `-port 8766` to change the port. The app binds to loopback. It serves bundled icons locally and loads additional icon artwork from the Wowhead CDN. Combat logs, character exports, and simulation results stay on this computer.
 
 ## Benchmark settings
 

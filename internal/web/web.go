@@ -16,6 +16,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,9 @@ var assets embed.FS
 
 const maxBody int64 = 512 << 20
 const maxJSON int64 = 2 << 20
+const iconCDN = "https://wow.zamimg.com"
+
+var iconName = regexp.MustCompile(`^[a-z0-9_]+$`)
 
 type Config struct {
 	Port string
@@ -60,16 +64,18 @@ func (h *Handler) Routes() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		icon := h.catalog.Icon(kind, id)
-		if icon == "" || strings.ContainsAny(icon, "/\\.") {
-			icon = "inv_misc_questionmark"
-		}
-		asset := "icons/" + icon + ".jpg"
-		if _, err := fs.Stat(files, asset); err != nil {
-			asset = "icons/inv_misc_questionmark.jpg"
+		icon := strings.ToLower(h.catalog.Icon(kind, id))
+		location := "/icons/" + h.catalog.IconFallback(kind, id) + ".jpg"
+		if !r.URL.Query().Has("fallback") && iconName.MatchString(icon) {
+			localAsset := "icons/" + icon + ".jpg"
+			if _, err := fs.Stat(files, localAsset); err == nil {
+				location = "/" + localAsset
+			} else {
+				location = iconCDN + "/images/wow/icons/medium/" + icon + ".jpg"
+			}
 		}
 		w.Header().Set("Cache-Control", "public, max-age=86400")
-		http.Redirect(w, r, "/"+asset, http.StatusTemporaryRedirect)
+		http.Redirect(w, r, location, http.StatusTemporaryRedirect)
 	})
 	mux.HandleFunc("GET /api/tooltip/{kind}/{id}", func(w http.ResponseWriter, r *http.Request) {
 		kind, id, ok := readEntity(r)
@@ -90,7 +96,7 @@ func (h *Handler) Routes() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' "+iconCDN+"; frame-ancestors 'none'")
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil || (host != "127.0.0.1" && host != "localhost") {
 			http.Error(w, "Open the local RotationTutor address.", http.StatusForbidden)

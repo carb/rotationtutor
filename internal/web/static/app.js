@@ -349,7 +349,9 @@ function entity(name, ids, iconOnly = false) {
   trigger.type = "button";
   if (iconOnly) trigger.setAttribute("aria-label", name);
   const icon = el("img");
-  icon.src = `/api/icon/${kind}/${id}`;
+  const iconPath = `/api/icon/${kind}/${id}`;
+  icon.addEventListener("error", () => { icon.src = `${iconPath}?fallback`; }, { once: true });
+  icon.src = iconPath;
   icon.alt = "";
   icon.loading = "lazy";
   trigger.append(icon);

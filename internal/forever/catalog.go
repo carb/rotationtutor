@@ -59,6 +59,38 @@ func (c *Catalog) Icon(kind string, id int32) string {
 	return c.itemIcons[id].GetIcon()
 }
 
+// IconFallback returns a bundled gear slot image when the item has no usable icon.
+func (c *Catalog) IconFallback(kind string, id int32) string {
+	if kind == "item" {
+		if item := c.items[id]; item != nil {
+			slot := itemIconSlots[item.Type]
+			if item.HandType == pb.HandType_HandTypeOffHand {
+				slot = "offhand"
+			}
+			if slot != "" {
+				return "slots/" + slot
+			}
+		}
+	}
+	return "inv_misc_questionmark"
+}
+
+var itemIconSlots = map[pb.ItemType]string{
+	pb.ItemType_ItemTypeHead:     "head",
+	pb.ItemType_ItemTypeNeck:     "neck",
+	pb.ItemType_ItemTypeShoulder: "shoulders",
+	pb.ItemType_ItemTypeChest:    "chest",
+	pb.ItemType_ItemTypeWrist:    "wrists",
+	pb.ItemType_ItemTypeHands:    "hands",
+	pb.ItemType_ItemTypeWaist:    "waist",
+	pb.ItemType_ItemTypeLegs:     "legs",
+	pb.ItemType_ItemTypeFeet:     "feet",
+	pb.ItemType_ItemTypeFinger:   "finger",
+	pb.ItemType_ItemTypeTrinket:  "trinket",
+	pb.ItemType_ItemTypeWeapon:   "mainhand",
+	pb.ItemType_ItemTypeRanged:   "ranged",
+}
+
 func (c *Catalog) Tooltip(kind string, id int32) (Tooltip, bool) {
 	if kind == "spell" {
 		icon := c.spells[id]
