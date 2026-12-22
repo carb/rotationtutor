@@ -85,9 +85,15 @@ func TestHTTPWorkflowWithFx(t *testing.T) {
 	if engine.input.Duration != 150 || len(engine.input.Actual["Death Mark"].Casts) != 1 {
 		t.Fatalf("unexpected sim input %#v", engine.input)
 	}
-	if len(report.Findings) < 4 || report.Findings[0].Title != "Death Mark shortfall" || report.Findings[0].DPS != 160 {
+	if len(report.Findings) < 4 || report.Findings[0].Title != "Death Mark" || report.Findings[0].DPS != 160 {
 		t.Fatalf("unexpected ranking %#v", report.Findings)
 	}
+	metrics := report.Findings[0].Metrics
+	if len(metrics) != 2 || metrics[0].Label != "Casts" || metrics[0].Value != 1 ||
+		metrics[0].Reference == nil || *metrics[0].Reference != 5 || metrics[1].Unit != "%" {
+		t.Fatalf("unexpected Death Mark measurements %#v", metrics)
+	}
+
 	execution := submit(t, handler, log, fixture(t, "rogue.json"), nil, "observed", "execution")
 	if execution.Profile.ID != "execution" || len(execution.Findings) < 2 || execution.Findings[0].Title != "Death" {
 		t.Fatalf("unexpected execution review %#v", execution.Findings)
@@ -122,8 +128,8 @@ func TestRealForeverWorkflow(t *testing.T) {
 	}
 	handler := NewHandler(reader, service, catalog)
 	report := submit(t, handler, fixture(t, "pull.txt"), fixture(t, "rogue.json"), nil, "observed", "")
-	if report.Benchmark < 100 || report.Iterations != 100 || report.Alternate == nil || *report.Alternate >= report.Benchmark {
-		t.Fatalf("unexpected benchmark %.2f vs %v with %d iterations", report.Benchmark, report.Alternate, report.Iterations)
+	if report.Benchmark < 100 || report.Iterations != 100 {
+		t.Fatalf("unexpected benchmark %.2f with %d iterations", report.Benchmark, report.Iterations)
 	}
 	var deathMark bool
 	for _, action := range report.Actions {
@@ -136,7 +142,7 @@ func TestRealForeverWorkflow(t *testing.T) {
 		t.Fatal("no Death Mark in real sim", report.Actions)
 	}
 	for _, finding := range report.Findings {
-		if finding.Title == "Death Mark shortfall" && finding.DPS > 0 {
+		if finding.Title == "Death Mark" && finding.DPS > 0 {
 			return
 		}
 	}
@@ -167,8 +173,8 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		"encounter":{"duration":60,"targets":[{"name":"Captured profile","level":63}]}
 	}`)
 	report := submit(t, handler, fixture(t, "pull.txt"), fixture(t, "rogue.json"), settings, "export", "dps")
-	if report.Benchmark < 100 || len(report.Equipment) != 17 || report.AlternateLabel != "Observed buff setup" {
-		t.Fatalf("invalid full-settings report %.1f, equipment %d, alternate %q", report.Benchmark, len(report.Equipment), report.AlternateLabel)
+	if report.Benchmark < 100 || len(report.Equipment) != 17 {
+		t.Fatalf("invalid full-settings report %.1f, equipment %d", report.Benchmark, len(report.Equipment))
 	}
 
 	for _, item := range report.Equipment {

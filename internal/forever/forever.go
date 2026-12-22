@@ -59,43 +59,20 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 		}
 	}()
 
-	request, assumptions, err := makeRequest(input)
-	model.Assumptions = assumptions
+	request, err := makeRequest(input)
 	if err != nil {
 		return model, err
 	}
-	observed := proto.CloneOf(request)
-	model.Buffs = setObservedBuffs(observed, input.Auras)
-	hasFullSettings := len(bytes.TrimSpace(input.Settings)) > 0 || isFull(input.Export)
 	if input.Options.BuffMode == "export" {
-		model.AlternateLabel = "Observed buff setup"
-		if !hasFullSettings {
+		if len(bytes.TrimSpace(input.Settings)) == 0 && !isFull(input.Export) {
 			return model, errors.New("the WoWSims buffs option needs a full WoWSims JSON export")
 		}
-		for key := range model.Buffs {
-			model.Buffs[key] = "Eligible for the observed-buff comparison"
-		}
 	} else {
-		request, observed = observed, request
-		model.AlternateLabel = "Without external buffs"
-		if hasFullSettings {
-			model.AlternateLabel = "WoWSims export buff setup"
-		}
-		for key := range model.Buffs {
-			model.Buffs[key] = "Modeled in the benchmark"
-		}
+		model.Buffs = setObservedBuffs(request, input.Auras)
 	}
-	raidsEqual := proto.Equal(request.Raid, observed.Raid)
 	model.Baseline, err = run(ctx, request)
 	if err != nil {
 		return model, err
-	}
-	if !raidsEqual {
-		alternate, err := run(ctx, observed)
-		if err != nil {
-			return model, err
-		}
-		model.Alternate = &alternate
 	}
 	model.Without = map[string]float64{}
 	player := request.Raid.Parties[0].Players[0]
@@ -135,14 +112,6 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 	if ctx.Err() != nil {
 		return model, ctx.Err()
 	}
-	if input.Options.BuffMode == "export" {
-		model.Assumptions = append(model.Assumptions, "Benchmark uses the raid, party, player buffs and target debuffs saved in WoWSims.")
-	} else {
-		model.Assumptions = append(model.Assumptions, "Benchmark uses supported external auras tracked for at least 90% of the pull. Pre-pull and passive buffs may be missing. Partial uptime appears in the report.")
-	}
-	if player.EnableItemSwap {
-		model.Assumptions = append(model.Assumptions, "Configured item swaps are simulated. The addon export is a snapshot and may differ from the gear worn during the raid.")
-	}
 	return model, nil
 }
 
@@ -170,7 +139,7 @@ func isFull(data []byte) bool {
 	return json.Unmarshal(data, &envelope) == nil && len(envelope.Player) > 0 && string(envelope.Player) != "null"
 }
 
-func makeRequest(input tutor.Input) (*pb.RaidSimRequest, []string, error) {
+func makeRequest(input tutor.Input) (*pb.RaidSimRequest, error) {
 	unmarshal := protojson.UnmarshalOptions{DiscardUnknown: true}
 	settings := &pb.IndividualSimSettings{}
 	full := input.Settings
@@ -179,42 +148,40 @@ func makeRequest(input tutor.Input) (*pb.RaidSimRequest, []string, error) {
 	}
 	if len(bytes.TrimSpace(full)) > 0 {
 		if err := unmarshal.Unmarshal(full, settings); err != nil || settings.Player == nil {
-			return nil, nil, errors.New("WoWSims settings must be a full individual-sim JSON export with a player")
+			return nil, errors.New("WoWSims settings must be a full individual-sim JSON export with a player")
 		}
 		if settings.GetPlayer().GetClass() != pb.Class_ClassRogue {
-			return nil, nil, errors.New("the WoWSims settings need to be from the Forever Rogue simulator")
+			return nil, errors.New("the WoWSims settings need to be from the Forever Rogue simulator")
 		}
 		if max(settings.ApiVersion, settings.Player.ApiVersion) > core.GetCurrentProtoVersion() {
-			return nil, nil, errors.New("this WoWSims export uses a newer format than the pinned simulator")
+			return nil, errors.New("this WoWSims export uses a newer format than the pinned simulator")
 		}
 	}
 	player := settings.Player
 	if player == nil {
 		player = &pb.Player{Class: pb.Class_ClassRogue, ReactionTimeMs: 100}
 	}
-	var warnings []string
 	if len(bytes.TrimSpace(input.Export)) > 0 && !isFull(input.Export) {
-		warnings = append(warnings, "The addon export supplies current gear and talents. Check that they match this pull.")
 		if err := applyAddon(unmarshal, player, input.Export); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 	}
 	if player.GetEquipment() == nil || len(player.GetEquipment().GetItems()) == 0 {
-		return nil, nil, errors.New("export the rogue with gear included")
+		return nil, errors.New("export the rogue with gear included")
 	}
 	if player.Race == pb.Race_RaceUnknown {
-		return nil, nil, errors.New("export the rogue with race included")
+		return nil, errors.New("export the rogue with race included")
 	}
 	if err := validateGear(player.Equipment); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if player.EnableItemSwap {
 		if err := validateGear(&pb.EquipmentSpec{Items: player.GetItemSwap().GetItems()}); err != nil {
-			return nil, nil, fmt.Errorf("item swap: %w", err)
+			return nil, fmt.Errorf("item swap: %w", err)
 		}
 	}
 	if err := validateTalents(player.TalentsString); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	player.Database = nil // The pinned item database is authoritative for both sides.
 	rogueSpec := player.GetRogue()
@@ -234,11 +201,8 @@ func makeRequest(input tutor.Input) (*pb.RaidSimRequest, []string, error) {
 	if input.Options.OffPoison != 0 {
 		player.Consumables.OhWeaponImbueId = input.Options.OffPoison
 	}
-	if len(bytes.TrimSpace(full)) == 0 {
-		warnings = append(warnings, "Addon exports omit raid settings and consumables. Only poisons selected on this page are supplied.")
-	}
 	if err := configureRotation(player, input.Options.Slice); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	encounter := settings.Encounter
@@ -249,22 +213,20 @@ func makeRequest(input tutor.Input) (*pb.RaidSimRequest, []string, error) {
 		target.MinBaseDamage = 0
 		target.SwingSpeed = 0
 		encounter = &pb.Encounter{Targets: []*pb.Target{target}, ExecuteProportion_20: 0.2, ExecuteProportion_35: 0.35}
-		warnings = append(warnings, "Target uses WoWSims' generic level 63 armor and execute assumptions. Use full WoWSims JSON to set boss stats and creature type.")
 	} else {
 		if len(encounter.Targets) != 1 || encounter.Targets[0].GetDisabledAtStart() {
-			return nil, nil, errors.New("set the WoWSims encounter to one enabled target before exporting")
+			return nil, errors.New("set the WoWSims encounter to one enabled target before exporting")
 		}
 		encounter.Targets[0].TankIndex = -1
 	}
 	encounter.Duration = input.Duration
 	encounter.DurationVariation = 0
-	warnings = append(warnings, "The benchmark uses one continuously available target for the recorded pull length. Movement, deaths, raid assignments and phase transitions are separate log evidence.")
 	return &pb.RaidSimRequest{
 		Type:       pb.SimType_SimTypeIndividual,
 		Encounter:  encounter,
 		Raid:       &pb.Raid{Buffs: settings.RaidBuffs, Debuffs: settings.Debuffs, Parties: []*pb.Party{{Players: []*pb.Player{player}, Buffs: settings.PartyBuffs}}},
 		SimOptions: &pb.SimOptions{Iterations: int32(input.Options.Iterations), RandomSeed: 12407},
-	}, warnings, nil
+	}, nil
 }
 
 func validateGear(gear *pb.EquipmentSpec) error {

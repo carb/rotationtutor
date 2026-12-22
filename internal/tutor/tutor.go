@@ -73,14 +73,10 @@ type Comparison struct {
 }
 
 type Model struct {
-	Equipment       []Equipment
-	Baseline        Comparison
-	Alternate       *Comparison
-	tAlternateLabel string
-	Without         map[string]float64
-	Buffs           map[string]string
-	Assumptions     []string
-	AlternateLabel  string
+	Equipment []Equipment
+	Baseline  Comparison
+	Without   map[string]float64
+	Buffs     map[string]string
 }
 
 type Input struct {
@@ -159,14 +155,20 @@ type Analyzer interface {
 }
 
 type Finding struct {
-	Category Category  `json:"category"`
-	Entity   Entity    `json:"entity,omitempty"`
-	Title    string    `json:"title"`
-	Evidence string    `json:"evidence"`
-	Practice string    `json:"practice"`
-	DPS      float64   `json:"dps,omitempty"`
-	Basis    string    `json:"basis,omitempty"`
-	Times    []float64 `json:"times,omitempty"`
+	Category Category        `json:"category"`
+	Entity   Entity          `json:"entity,omitempty"`
+	Title    string          `json:"title"`
+	Metrics  []FindingMetric `json:"metrics"`
+	DPS      float64         `json:"dps,omitempty"`
+	Times    []float64       `json:"times,omitempty"`
+}
+
+type FindingMetric struct {
+	Label          string   `json:"label"`
+	Value          float64  `json:"value"`
+	Reference      *float64 `json:"reference,omitempty"`
+	ReferenceLabel string   `json:"referenceLabel,omitempty"`
+	Unit           string   `json:"unit,omitempty"`
 }
 
 type Category string
@@ -199,22 +201,19 @@ type Equipment struct {
 }
 
 type Report struct {
-	Equipment      []Equipment         `json:"equipment"`
-	Profile        Profile             `json:"profile"`
-	Encounter      combatlog.Encounter `json:"encounter"`
-	Player         combatlog.Unit      `json:"player"`
-	Target         combatlog.Unit      `json:"target"`
-	ActualDPS      float64             `json:"actualDps"`
-	AllTargetDPS   float64             `json:"allTargetDps"`
-	Benchmark      float64             `json:"benchmark"`
-	Spread         float64             `json:"spread"`
-	Iterations     int                 `json:"iterations"`
-	Alternate      *float64            `json:"alternate,omitempty"`
-	AlternateLabel string              `json:"alternateLabel,omitempty"`
-	Findings       []Finding           `json:"findings"`
-	Actions        []Action            `json:"actions"`
-	Auras          []Aura              `json:"auras"`
-	Assumptions    []string            `json:"assumptions"`
+	Equipment    []Equipment         `json:"equipment"`
+	Profile      Profile             `json:"profile"`
+	Encounter    combatlog.Encounter `json:"encounter"`
+	Player       combatlog.Unit      `json:"player"`
+	Target       combatlog.Unit      `json:"target"`
+	ActualDPS    float64             `json:"actualDps"`
+	AllTargetDPS float64             `json:"allTargetDps"`
+	Benchmark    float64             `json:"benchmark"`
+	Spread       float64             `json:"spread"`
+	Iterations   int                 `json:"iterations"`
+	Findings     []Finding           `json:"findings"`
+	Actions      []Action            `json:"actions"`
+	Auras        []Aura              `json:"auras"`
 }
 
 func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings []byte, options Options) (Report, error) {
@@ -276,11 +275,7 @@ func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings [
 		Encounter: pull.Encounter, Player: pull.Player, Target: target, Profile: analyzer.Profile(),
 		ActualDPS: bossDamage / pull.Seconds, AllTargetDPS: allDamage / pull.Seconds,
 		Benchmark: model.Baseline.DPS, Spread: model.Baseline.Spread, Iterations: model.Baseline.Iterations,
-		Auras: input.Auras, Assumptions: model.Assumptions, Equipment: model.Equipment,
-	}
-	if model.Alternate != nil {
-		report.Alternate = &model.Alternate.DPS
-		report.AlternateLabel = model.AlternateLabel
+		Auras: input.Auras, Equipment: model.Equipment,
 	}
 	for i := range report.Auras {
 		aura := &report.Auras[i]
@@ -288,18 +283,6 @@ func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings [
 	}
 	report.Actions = buildActions(input, model.Baseline, actualNames)
 	report.Findings = analyzer.Analyze(Review{Pull: pull, Target: target, Actions: report.Actions, Auras: report.Auras, Baseline: model.Baseline, Without: model.Without})
-	if pull.InferredEnd {
-		report.Assumptions = append(report.Assumptions, "Encounter end inferred from combat activity.")
-	}
-	if !pull.Advanced {
-		report.Assumptions = append(report.Assumptions, "Advanced resource samples unavailable.")
-	}
-	if pull.Dropped > 0 {
-		report.Assumptions = append(report.Assumptions, fmt.Sprintf("%d unsupported damage rows omitted.", pull.Dropped))
-	}
-	if report.AllTargetDPS > report.ActualDPS*1.15 {
-		report.Assumptions = append(report.Assumptions, "Other-target damage exceeds 15% of selected-target damage.")
-	}
 	return report, nil
 }
 

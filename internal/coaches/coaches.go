@@ -3,7 +3,6 @@ package coaches
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 
 	"rotationtutor/internal/combatlog"
@@ -55,17 +54,16 @@ func Execution() tutor.Analyzer {
 type abilityRule struct {
 	spell    tutor.Spell
 	category tutor.Category
-	practice string
 }
 
 var abilityRules = []abilityRule{
-	{tutor.DeathMark, tutor.Rotation, "Spend 4–5 combo points when the target can take the payout."},
-	{tutor.Rupture, tutor.Rotation, "Refresh close to expiry. Aim for ticks during Death Mark."},
-	{tutor.Garrote, tutor.Rotation, "Use your opener or Vanish when Garrote can finish ticking."},
-	{tutor.Slice, tutor.Rotation, "Refresh near expiry when the benchmark rotation calls for it."},
-	{tutor.BloodFury, tutor.Cooldown, "Plan the first use and reserve any later activation."},
-	{tutor.Vanish, tutor.Cooldown, "Plan an offensive Vanish into Garrote or Ambush when mechanics allow."},
-	{tutor.Prep, tutor.Cooldown, "Use Preparation after spending the cooldowns it can reset."},
+	{tutor.DeathMark, tutor.Rotation},
+	{tutor.Rupture, tutor.Rotation},
+	{tutor.Garrote, tutor.Rotation},
+	{tutor.Slice, tutor.Rotation},
+	{tutor.BloodFury, tutor.Cooldown},
+	{tutor.Vanish, tutor.Cooldown},
+	{tutor.Prep, tutor.Cooldown},
 }
 
 func reviewAbilities(r tutor.Review, category tutor.Category) []tutor.Finding {
@@ -83,28 +81,35 @@ func reviewAbilities(r tutor.Review, category tutor.Category) []tutor.Finding {
 			continue
 		}
 		shortfall := max(0, 1-float64(len(action.Casts))/action.SimCasts)
-		evidence := fmt.Sprintf("%d logged casts · %.1f sim", len(action.Casts), action.SimCasts)
+		metrics := []tutor.FindingMetric{{
+			Label: "Casts", Value: float64(len(action.Casts)), Reference: &action.SimCasts, ReferenceLabel: "sim",
+		}}
 		if actual, ok := ownAura(r.Auras, rule.spell); ok && action.Uptime > 0 {
 			shortfall = max(shortfall, 1-actual.Seconds/action.Uptime)
-			evidence += fmt.Sprintf(" · %.0f%% vs %.0f%% uptime", 100*actual.Coverage, 100*action.Uptime/r.Pull.Seconds)
+			simUptime := 100 * action.Uptime / r.Pull.Seconds
+			metrics = append(metrics, tutor.FindingMetric{
+				Label: "Uptime", Value: 100 * actual.Coverage, Reference: &simUptime, ReferenceLabel: "sim", Unit: "%",
+			})
 		}
 		if shortfall < 0.18 {
 			if rule.spell.Name == tutor.BloodFury.Name && len(action.Casts) > 0 && action.Casts[0] >= 20 {
 				findings = append(findings, tutor.Finding{
 					Category: category, Entity: action.Entity, Title: "Delayed Blood Fury",
-					Evidence: fmt.Sprintf("First use %.1fs · 120s cooldown", action.Casts[0]),
-					Practice: "Move it earlier if the delay costs a use or misses an uptime window.", Times: action.Casts,
+					Metrics: []tutor.FindingMetric{
+						{Label: "First use", Value: action.Casts[0], Unit: "s"},
+						{Label: "Cooldown", Value: 120, Unit: "s"},
+					},
+					Times: action.Casts,
 				})
 			}
 			continue
 		}
 		entry := tutor.Finding{
-			Category: category, Entity: action.Entity, Title: rule.spell.Name + " shortfall",
-			Evidence: evidence, Practice: rule.practice, Times: action.Casts,
+			Category: category, Entity: action.Entity, Title: rule.spell.Name,
+			Metrics: metrics, Times: action.Casts,
 		}
 		if without, ok := r.Without[rule.spell.Name]; ok && r.Baseline.DPS > without {
 			entry.DPS = shortfall * (r.Baseline.DPS - without)
-			entry.Basis = "Sim DPS change with this ability disabled × observed usage shortfall. Estimates overlap."
 		}
 		findings = append(findings, entry)
 	}
@@ -114,9 +119,11 @@ func reviewAbilities(r tutor.Review, category tutor.Category) []tutor.Finding {
 				continue
 			}
 			findings = append(findings, tutor.Finding{
-				Category: category, Entity: action.Entity, Title: action.Name + " shortfall",
-				Evidence: fmt.Sprintf("%d casts or aura activations · %.1f sim", len(action.Casts), action.SimCasts),
-				Practice: "Plan the on-use window and check the aura at activation.", Times: action.Casts,
+				Category: category, Entity: action.Entity, Title: action.Name,
+				Metrics: []tutor.FindingMetric{{
+					Label: "Activations", Value: float64(len(action.Casts)), Reference: &action.SimCasts, ReferenceLabel: "sim",
+				}},
+				Times: action.Casts,
 			})
 		}
 	}
@@ -156,10 +163,11 @@ func deathMarkTiming(r tutor.Review) *tutor.Finding {
 	if len(empty) == 0 {
 		return nil
 	}
+	total := float64(windows)
 	return &tutor.Finding{
 		Category: tutor.Rotation, Entity: tutor.Entity{SpellID: mark.ID}, Title: "Death Mark without bleed ticks",
-		Evidence: fmt.Sprintf("%d of %d tracked windows had no Garrote or Rupture ticks", len(empty), windows),
-		Practice: "Line up a bleed when you can keep Death Mark on schedule.", Times: empty,
+		Metrics: []tutor.FindingMetric{{Label: "Windows without ticks", Value: float64(len(empty)), Reference: &total}},
+		Times:   empty,
 	}
 }
 
@@ -198,24 +206,32 @@ func reviewExecution(r tutor.Review) []tutor.Finding {
 		}
 	}
 	if death >= 0 && r.Pull.Seconds-death >= 3 {
-		findings = append(findings, tutor.Finding{Category: tutor.Execution, Title: "Death",
-			Evidence: fmt.Sprintf("Died %.1fs before encounter end", r.Pull.Seconds-death),
-			Practice: "Review incoming damage and defensive cooldowns around the death.", Times: []float64{death}})
+		findings = append(findings, tutor.Finding{
+			Category: tutor.Execution, Title: "Death",
+			Metrics: []tutor.FindingMetric{{Label: "Time remaining", Value: r.Pull.Seconds - death, Unit: "s"}},
+			Times:   []float64{death},
+		})
 	}
 	if longest >= 5 && swings >= 3 {
-		findings = append(findings, tutor.Finding{Category: tutor.Execution, Title: "Melee downtime",
-			Evidence: fmt.Sprintf("%.1fs between swings on the selected target", longest),
-			Practice: "Check boss mechanics, target swaps, and auto-attack.", Times: []float64{gapStart, gapStart + longest}})
+		findings = append(findings, tutor.Finding{
+			Category: tutor.Execution, Title: "Melee downtime",
+			Metrics: []tutor.FindingMetric{{Label: "Longest swing gap", Value: longest, Unit: "s"}},
+			Times:   []float64{gapStart, gapStart + longest},
+		})
 	}
 	if parries >= 2 {
-		findings = append(findings, tutor.Finding{Category: tutor.Execution, Title: "Parried swings",
-			Evidence: fmt.Sprintf("%d of %d swings parried", parries, swings),
-			Practice: "Attack from behind when boss mechanics allow."})
+		total := float64(swings)
+		findings = append(findings, tutor.Finding{
+			Category: tutor.Execution, Title: "Parried swings",
+			Metrics: []tutor.FindingMetric{{Label: "Parried / total", Value: float64(parries), Reference: &total}},
+		})
 	}
 	if capped >= 3 && float64(capped)/float64(samples) >= 0.1 {
-		findings = append(findings, tutor.Finding{Category: tutor.Execution, Title: "Energy cap",
-			Evidence: fmt.Sprintf("%d of %d energy snapshots at cap", capped, samples),
-			Practice: "Spend energy earlier when in melee range and outside planned pooling."})
+		total := float64(samples)
+		findings = append(findings, tutor.Finding{
+			Category: tutor.Execution, Title: "Energy cap",
+			Metrics: []tutor.FindingMetric{{Label: "Capped / samples", Value: float64(capped), Reference: &total}},
+		})
 	}
 	return findings
 }

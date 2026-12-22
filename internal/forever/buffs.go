@@ -65,7 +65,7 @@ func setObservedBuffs(request *pb.RaidSimRequest, auras []tutor.Aura) map[string
 		default:
 			continue
 		}
-		modeled[tutor.AuraKey(aura)] = ""
+		modeled[tutor.AuraKey(aura)] = "Modeled"
 	}
 	request.Raid.Buffs = raid
 	request.Raid.Debuffs = debuffs

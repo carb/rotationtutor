@@ -39,7 +39,7 @@ function chooseEncounter() {
   const previous = player.value;
   player.replaceChildren();
   target.replaceChildren();
-  addOption(target, "Auto · top damage target", "");
+  addOption(target, "Auto (damage)", "");
   const pull = encounters.find((entry) => entry.index === Number(encounter.value));
   if (pull) {
     for (const unit of pull.players) addOption(player, unit.name, unit.guid);
@@ -184,7 +184,7 @@ form.addEventListener("submit", async (event) => {
     const result = await request("/api/analyze", data, controller.signal);
     if (controller.signal.aborted) return;
     render(result);
-    setStatus(runStatus, "Complete");
+    setStatus(runStatus, "");
     report.focus();
   } catch (error) {
     setStatus(runStatus, error.name === "AbortError" ? "Analysis canceled." : error.message, error.name !== "AbortError");
@@ -214,7 +214,8 @@ function el(tag, text, cls) {
 
 function metric(label, value, note, style = "") {
   const box = el("div", undefined, `metric ${style}`);
-  box.append(el("span", label), el("strong", value), el("small", note));
+  box.append(el("span", label), el("strong", value));
+  if (note) box.append(el("small", note));
   return box;
 }
 
@@ -247,25 +248,29 @@ function table(columns, rows, style) {
 }
 
 function finding(entry) {
-  const item = el("article", undefined, "finding");
-  const line = el("div", undefined, "line");
-  const title = el("h3");
-  if (entry.entity?.spellId || entry.entity?.itemId) {
-    title.append(entity(entry.title, entry.entity));
-  } else {
-    title.textContent = entry.title;
+  const item = el("li", undefined, "finding");
+  const title = el("h3", undefined, "finding-title");
+  title.append(entity(entry.title, entry.entity));
+
+  const measures = el("dl", undefined, "measures");
+  for (const metric of entry.metrics ?? []) {
+    const pair = el("div", undefined, "measure");
+    const renderValue = (value) => textNumber.format(value) + (metric.unit ?? "");
+    const value = el("dd", renderValue(metric.value));
+    if (metric.reference !== undefined) {
+      const reference = metric.referenceLabel ? ` ${metric.referenceLabel}` : "";
+      value.append(el("span", ` / ${renderValue(metric.reference)}${reference}`, "measure-reference"));
+    }
+    pair.append(el("dt", metric.label), value);
+    measures.append(pair);
   }
-  line.append(title);
-  if (entry.dps) {
-    const badge = el("span", `~${textNumber.format(entry.dps)} DPS`, "estimate");
-    badge.title = entry.basis;
-    line.append(badge);
-  }
-  item.append(line, el("p", entry.evidence, "evidence"), el("p", entry.practice));
+
+  const estimate = el("div", entry.dps ? `~${textNumber.format(entry.dps)} DPS` : "", "estimate");
+  item.append(title, measures, estimate);
   if (entry.times?.length) {
     const displayed = entry.times.slice(0, 12);
     const suffix = entry.times.length > displayed.length ? ` +${entry.times.length - displayed.length}` : "";
-    item.append(el("small", times(displayed) + suffix));
+    item.append(el("div", times(displayed) + suffix, "finding-times"));
   }
   return item;
 }
@@ -284,20 +289,21 @@ function render(result) {
   metrics.append(
     metric("Target DPS", textNumber.format(result.actualDps), `${textNumber.format(result.allTargetDps)} all targets`),
     metric("WoWSims DPS", textNumber.format(result.benchmark), `${wholeNumber.format(result.iterations)} iterations · SD ${textNumber.format(result.spread)}`, "sim"),
-    metric("DPS delta", signed, difference >= 0 ? "At or above sim" : "Below sim", difference >= 0 ? "positive" : "negative"),
+    metric("DPS delta", signed, "", difference >= 0 ? "positive" : "negative"),
   );
 
   const columns = el("div", undefined, "report-columns");
-  const practice = el("section", undefined, "panel");
+  const practice = el("section", undefined, "panel practice");
   const practiceHead = el("div", undefined, "practice-head");
   practiceHead.append(el("h2", "Practice"), el("span", result.profile.label, "muted"));
   practice.append(practiceHead);
   const findings = result.findings ?? [];
   if (findings.length) {
-    practice.append(...findings.slice(0, 3).map(finding));
-    if (findings.length > 3) practice.append(details(`More findings (${findings.length - 3})`, ...findings.slice(3).map(finding)));
+    const rows = el("ul", undefined, "findings");
+    rows.append(...findings.map(finding));
+    practice.append(rows);
   } else {
-    practice.append(el("p", "No findings for this focus.", "muted"));
+    practice.append(el("p", "No findings", "muted"));
   }
 
   const context = el("section", undefined, "panel context");
@@ -305,15 +311,6 @@ function render(result) {
   const gear = el("div", undefined, "gear");
   for (const item of result.equipment ?? []) gear.append(entity(item.name, item, true));
   context.append(gear);
-  if (result.alternate !== undefined) {
-    context.append(el("p", `${result.alternateLabel} · ${textNumber.format(result.alternate)} DPS`, "muted"));
-  }
-  const assumptions = el("ul");
-  for (const text of result.assumptions ?? []) assumptions.append(el("li", text));
-  if (findings.some((value) => value.dps)) {
-    assumptions.append(el("li", "Each DPS estimate uses a separate sim with one ability disabled. Estimates overlap."));
-  }
-  context.append(details("Sim assumptions", assumptions));
   columns.append(practice, context);
 
   const actions = result.actions ?? [];
