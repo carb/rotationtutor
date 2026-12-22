@@ -70,7 +70,7 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 	} else {
 		model.Buffs = setObservedBuffs(request, input.Auras)
 	}
-	model.Baseline, err = run(ctx, request)
+	model.Baseline, err = run(ctx, request, true)
 	if err != nil {
 		return model, err
 	}
@@ -98,7 +98,7 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 		if !disable(rotation, spell) {
 			continue
 		}
-		result, variantErr := run(ctx, variant)
+		result, variantErr := run(ctx, variant, false)
 		if variantErr != nil {
 			continue
 		}
@@ -417,7 +417,7 @@ func uses(result tutor.Comparison, name string) (casts, uptime float64) {
 	return
 }
 
-func run(ctx context.Context, request *pb.RaidSimRequest) (tutor.Comparison, error) {
+func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.Comparison, error) {
 	if err := ctx.Err(); err != nil {
 		return tutor.Comparison{}, err
 	}
@@ -431,7 +431,13 @@ func run(ctx context.Context, request *pb.RaidSimRequest) (tutor.Comparison, err
 		case <-done:
 		}
 	}()
-	result := core.RunSim(proto.CloneOf(request), nil, signals)
+	request = proto.CloneOf(request)
+	if capture {
+		request.SimOptions.DebugFirstIteration = true
+		// A fixed local label makes the trace independent of imported character names.
+		request.Raid.Parties[0].Players[0].Name = timelinePlayer
+	}
+	result := core.RunSim(request, nil, signals)
 	if err := ctx.Err(); err != nil {
 		return tutor.Comparison{}, err
 	}
@@ -503,7 +509,11 @@ func run(ctx context.Context, request *pb.RaidSimRequest) (tutor.Comparison, err
 	if dps.GetAvg() <= 0 || math.IsNaN(dps.GetAvg()) || math.IsInf(dps.GetAvg(), 0) {
 		return tutor.Comparison{}, errors.New("WoWSims produced no damage. Check the gear, talents and APL")
 	}
-	return tutor.Comparison{DPS: dps.GetAvg(), Spread: dps.GetStdev(), Iterations: int(result.IterationsDone), Actions: samples}, nil
+	comparison := tutor.Comparison{DPS: dps.GetAvg(), Spread: dps.GetStdev(), Iterations: int(result.IterationsDone), Actions: samples}
+	if capture {
+		comparison.FirstIteration = parseTimeline(result.Logs, result.FirstIterationDuration)
+	}
+	return comparison, nil
 }
 
 func actionName(id *pb.ActionID) string {
@@ -517,6 +527,9 @@ func actionName(id *pb.ActionID) string {
 		return fmt.Sprintf("Item %d", item)
 	}
 	if spell := id.GetSpellId(); spell != 0 {
+		if tutor.BloodFury.Matches(spell, "") {
+			return tutor.BloodFury.Name
+		}
 		if found := spelldata.Find(spell); found != nil {
 			return found.Name
 		}

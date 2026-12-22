@@ -186,3 +186,30 @@ button.entity:hover:not(:disabled), button.entity:focus-visible { background: tr
   .gear .entity { justify-content: center; min-height: 39px; min-width: 39px; }
   .table-search { min-height: 39px; }
 }
+
+.timeline-scroll {
+  max-height: 68vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.timeline { table-layout: fixed; margin: 0; min-width: 500px; }
+.timeline th, .timeline td { vertical-align: top; }
+.timeline thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); white-space: normal; }
+.timeline thead small { display: block; font-weight: 400; margin-top: .2rem; }
+.timeline th:first-child { width: 3.4rem; position: sticky; left: 0; background: var(--bg); }
+.timeline thead th:first-child { z-index: 2; }
+.timeline th:last-child { width: 31%; }
+.timeline td { padding: .3rem .45rem; border-left: 1px solid var(--line); }
+.timeline-lane { min-height: 1.5rem; }
+.timeline-lane.flagged { border-left: 2px solid var(--gold); padding-left: .35rem; }
+.timeline-rate, .timeline-cast time, .timeline-note-label { color: var(--muted); font-size: .7rem; }
+.timeline-cast { display: flex; align-items: center; gap: .35rem; padding: .16rem 0; }
+.timeline-cast time { flex: 0 0 3rem; }
+.timeline-cast .entity img { width: 19px; height: 19px; }
+.timeline-cast .entity { overflow-wrap: anywhere; }
+.timeline-note { display: grid; gap: .12rem; padding: .26rem 0; }
+.timeline-note + .timeline-note { border-top: 1px solid var(--line); }
+.timeline-note .estimate { text-align: left; }
+.timeline-note .measures { gap: .24rem; }
+.timeline-overview { margin-top: .25rem; font-weight: 400; }
+.timeline-overview summary { color: var(--gold); }

@@ -1,0 +1,61 @@
+package tutor
+
+import (
+	"cmp"
+	"math"
+	"slices"
+
+	"rotationtutor/internal/combatlog"
+)
+
+const TimelineInterval = 5
+
+type TimelineCast struct {
+	At     float64 `json:"at"`
+	Name   string  `json:"name"`
+	Entity Entity  `json:"entity"`
+}
+
+type TimelineTrack struct {
+	DPS   float64        `json:"dps"`
+	Casts []TimelineCast `json:"casts"`
+	// Damage totals use the same five-second buckets for both sources.
+	Damage []float64 `json:"damage"`
+}
+
+type RotationTimeline struct {
+	Interval int           `json:"interval"`
+	Sim      TimelineTrack `json:"sim"`
+	Raid     TimelineTrack `json:"raid"`
+}
+
+func NewTimelineTrack(seconds float64) TimelineTrack {
+	return TimelineTrack{Damage: make([]float64, int(math.Ceil(seconds/TimelineInterval)))}
+}
+
+func (t *TimelineTrack) AddDamage(at, amount float64) {
+	if at < 0 || len(t.Damage) == 0 {
+		return
+	}
+	bucket := min(int(at/TimelineInterval), len(t.Damage)-1)
+	t.Damage[bucket] += amount
+}
+
+func raidTimeline(pull combatlog.Pull, target string, dps float64) TimelineTrack {
+	track := NewTimelineTrack(pull.Seconds)
+	track.DPS = dps
+	for _, e := range pull.Events {
+		at := e.At.Seconds()
+		if e.Source != pull.Player.GUID || at < 0 || at > pull.Seconds {
+			continue
+		}
+		if e.Target == target {
+			track.AddDamage(at, e.Amount)
+		}
+		if e.Kind == "SPELL_CAST_SUCCESS" && e.Name != "" {
+			track.Casts = append(track.Casts, TimelineCast{At: at, Name: e.Name, Entity: Entity{SpellID: e.ID}})
+		}
+	}
+	slices.SortStableFunc(track.Casts, func(a, b TimelineCast) int { return cmp.Compare(a.At, b.At) })
+	return track
+}

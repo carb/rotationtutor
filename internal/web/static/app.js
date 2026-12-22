@@ -357,16 +357,17 @@ function reportTabs(views) {
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", tab.id);
     panel.tabIndex = 0;
-    panel.append(content);
+    if (typeof content !== "function") panel.append(content);
     list.append(tab);
-    return {key, tab, panel};
+    return {key, tab, panel, content};
   });
 
   function activate(index, focus = false) {
-    for (const [i, {tab, panel}] of tabs.entries()) {
+    for (const [i, {tab, panel, content}] of tabs.entries()) {
       const selected = index === i;
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
+      if (selected && typeof content === "function" && !panel.firstChild) panel.append(content());
       panel.hidden = !selected;
     }
     activeView = tabs[index].key;
@@ -390,13 +391,9 @@ function reportTabs(views) {
   return group;
 }
 
-function finding(entry) {
-  const item = el("li", undefined, "finding");
-  const title = el("h3", undefined, "finding-title");
-  title.append(entity(entry.title, entry.entity));
-
+function measurements(metrics) {
   const measures = el("dl", undefined, "measures");
-  for (const metric of entry.metrics ?? []) {
+  for (const metric of metrics) {
     const pair = el("div", undefined, "measure");
     const renderValue = (value) => textNumber.format(value) + (metric.unit ?? "");
     const value = el("dd", renderValue(metric.value));
@@ -407,6 +404,16 @@ function finding(entry) {
     pair.append(el("dt", metric.label), value);
     measures.append(pair);
   }
+
+  return measures;
+}
+
+function finding(entry) {
+  const item = el("li", undefined, "finding");
+  const title = el("h3", undefined, "finding-title");
+  title.append(entity(entry.title, entry.entity));
+
+  const measures = measurements(entry.metrics ?? []);
 
   const estimate = el("div", entry.dps ? `~${textNumber.format(entry.dps)} DPS` : "", "estimate");
   item.append(title, measures, estimate);
@@ -493,6 +500,7 @@ function render(result) {
     ["practice", "Practice", practice],
     ["actions", "Actions", actionTable],
     ["auras", "Auras", auraTable],
+    ["timeline", "Timeline", () => timelineView(result)],
   ]);
 
   report.replaceChildren(heading, metrics, gearStrip, workspace);

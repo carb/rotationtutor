@@ -66,10 +66,11 @@ type Sample struct {
 }
 
 type Comparison struct {
-	DPS        float64
-	Spread     float64
-	Iterations int
-	Actions    []Sample
+	FirstIteration TimelineTrack
+	DPS            float64
+	Spread         float64
+	Iterations     int
+	Actions        []Sample
 }
 
 type Model struct {
@@ -155,6 +156,8 @@ type Analyzer interface {
 }
 
 type Finding struct {
+	Focus    string          `json:"focus,omitempty"`
+	IssueAt  []float64       `json:"issueAt,omitempty"`
 	Category Category        `json:"category"`
 	Entity   Entity          `json:"entity,omitempty"`
 	Title    string          `json:"title"`
@@ -207,6 +210,7 @@ type PracticeView struct {
 }
 
 type Report struct {
+	Timeline     RotationTimeline    `json:"timeline"`
 	Practice     []PracticeView      `json:"practice"`
 	Equipment    []Equipment         `json:"equipment"`
 	Profile      Profile             `json:"profile"`
@@ -284,6 +288,8 @@ func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings [
 		Benchmark: model.Baseline.DPS, Spread: model.Baseline.Spread, Iterations: model.Baseline.Iterations,
 		Auras: input.Auras, Equipment: model.Equipment,
 	}
+	report.Timeline = RotationTimeline{Interval: TimelineInterval, Sim: model.Baseline.FirstIteration,
+		Raid: raidTimeline(pull, target.GUID, report.ActualDPS)}
 	for i := range report.Auras {
 		aura := &report.Auras[i]
 		aura.Modeled = model.Buffs[AuraKey(*aura)]

@@ -142,6 +142,14 @@ func TestRealForeverWorkflow(t *testing.T) {
 	if report.Benchmark < 100 || report.Iterations != 100 {
 		t.Fatalf("unexpected benchmark %.2f with %d iterations", report.Benchmark, report.Iterations)
 	}
+	timeline := report.Timeline
+	if timeline.Interval != 5 || len(timeline.Sim.Casts) < 20 || timeline.Sim.DPS <= 100 ||
+		len(timeline.Sim.Damage) != 30 || len(timeline.Raid.Damage) != 30 ||
+		timeline.Raid.DPS != report.ActualDPS || len(timeline.Raid.Casts) != 3 {
+		t.Fatalf("unexpected timeline: sim %d casts %.1f DPS, raid %d casts %.1f DPS",
+			len(timeline.Sim.Casts), timeline.Sim.DPS, len(timeline.Raid.Casts), timeline.Raid.DPS)
+	}
+
 	var deathMark bool
 	for _, action := range report.Actions {
 		if action.Name == "Death Mark" && action.SimCasts > 1 && action.Benchmark > 0 {
