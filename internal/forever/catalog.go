@@ -1,6 +1,8 @@
 package forever
 
 import (
+	_ "embed"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -19,20 +21,29 @@ type Tooltip struct {
 	Details []string `json:"details,omitempty"`
 }
 
+//go:embed item-icons.json
+var missingItemIconData []byte
+
 type Catalog struct {
-	spells      map[int32]*pb.IconData
-	items       map[int32]*pb.UIItem
-	itemIcons   map[int32]*pb.IconData
-	consumables map[int32]*pb.Consumable
+	missingItemIcons map[int32]string
+	spells           map[int32]*pb.IconData
+	items            map[int32]*pb.UIItem
+	itemIcons        map[int32]*pb.IconData
+	consumables      map[int32]*pb.Consumable
 }
 
-func NewCatalog() *Catalog {
+func NewCatalog() (*Catalog, error) {
 	data := database.Load()
+	var missingItemIcons map[int32]string
+	if err := json.Unmarshal(missingItemIconData, &missingItemIcons); err != nil {
+		return nil, fmt.Errorf("read item icon supplements: %w", err)
+	}
 	catalog := &Catalog{
-		spells:      make(map[int32]*pb.IconData, len(data.SpellIcons)),
-		items:       make(map[int32]*pb.UIItem, len(data.Items)),
-		itemIcons:   make(map[int32]*pb.IconData, len(data.ItemIcons)),
-		consumables: make(map[int32]*pb.Consumable, len(data.Consumables)),
+		missingItemIcons: missingItemIcons,
+		spells:           make(map[int32]*pb.IconData, len(data.SpellIcons)),
+		items:            make(map[int32]*pb.UIItem, len(data.Items)),
+		itemIcons:        make(map[int32]*pb.IconData, len(data.ItemIcons)),
+		consumables:      make(map[int32]*pb.Consumable, len(data.Consumables)),
 	}
 	for _, spell := range data.SpellIcons {
 		catalog.spells[spell.Id] = spell
@@ -46,7 +57,7 @@ func NewCatalog() *Catalog {
 	for _, item := range data.Consumables {
 		catalog.consumables[item.Id] = item
 	}
-	return catalog
+	return catalog, nil
 }
 
 func (c *Catalog) Icon(kind string, id int32) string {
@@ -56,7 +67,10 @@ func (c *Catalog) Icon(kind string, id int32) string {
 	if item := c.items[id]; item != nil && item.Icon != "" {
 		return item.Icon
 	}
-	return c.itemIcons[id].GetIcon()
+	if icon := c.itemIcons[id].GetIcon(); icon != "" {
+		return icon
+	}
+	return c.missingItemIcons[id]
 }
 
 // IconFallback returns a bundled gear slot image when the item has no usable icon.

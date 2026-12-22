@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch the WoW icons used by the local UI. The running app stays offline."""
+"""Fetch the WoW icons used by the local UI. Bundle common icons and verified supplements."""
 
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -20,6 +20,8 @@ spell_ids = {
 }
 item_ids = {7676, 8928, 20844, 11815, 22321, 22384, 871, 19289, 20130, 23041}
 icons = {"classicon_rogue", "inv_misc_questionmark"}
+supplements = json.loads((root / "internal/forever/item-icons.json").read_text())
+icons.update(supplements.values())
 for section, ids in [("spellIcons", spell_ids), ("itemIcons", item_ids), ("items", item_ids)]:
     icons.update(entry["icon"] for entry in database[section]
                  if entry["id"] in ids and re.fullmatch(r"[a-z0-9_]+", entry.get("icon", "")))

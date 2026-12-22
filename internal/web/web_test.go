@@ -116,7 +116,11 @@ func TestRealForeverWorkflow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(reader, service, forever.NewCatalog())
+	catalog, err := forever.NewCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(reader, service, catalog)
 	report := submit(t, handler, fixture(t, "pull.txt"), fixture(t, "rogue.json"), nil, "observed", "")
 	if report.Benchmark < 100 || report.Iterations != 100 || report.Alternate == nil || *report.Alternate >= report.Benchmark {
 		t.Fatalf("unexpected benchmark %.2f vs %v with %d iterations", report.Benchmark, report.Alternate, report.Iterations)
@@ -149,7 +153,11 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(reader, service, forever.NewCatalog())
+	catalog, err := forever.NewCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(reader, service, catalog)
 	settings := []byte(`{
 		"player":{"class":"ClassRogue","race":"RaceOrc","talentsString":"005320012-320002-025210231321101151",
 			"rotation":{"type":"TypeSimple","simple":{"specRotationJson":"{\"useSliceAndDice\":false}"}},
@@ -163,6 +171,12 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		t.Fatalf("invalid full-settings report %.1f, equipment %d, alternate %q", report.Benchmark, len(report.Equipment), report.AlternateLabel)
 	}
 
+	for _, item := range report.Equipment {
+		if icon := catalog.Icon("item", item.ItemID); icon == "" || icon == "inv_misc_questionmark" {
+			t.Errorf("sample gear has no item artwork for %s (%d)", item.Name, item.ItemID)
+		}
+	}
+
 	for _, check := range []struct {
 		path, text string
 		code       int
@@ -174,7 +188,8 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		{"/api/artwork/spell/1325758", "/icons/ability_creature_cursed_02.jpg", 307},
 		{"/api/artwork/item/226829", "https://wow.zamimg.com/images/wow/icons/medium/inv_helmet_41.jpg", 307},
 		{"/api/artwork/item/226829?fallback", "/icons/slots/head.jpg", 307},
-		{"/api/artwork/item/252483", "/icons/slots/chest.jpg", 307},
+		{"/api/artwork/item/252483", "/icons/inv_chest_leather_08.jpg", 307},
+		{"/api/artwork/item/252483?fallback", "/icons/slots/chest.jpg", 307},
 		{"/api/artwork/spell/2147483647", "/icons/inv_misc_questionmark.jpg", 307},
 	} {
 		response := httptest.NewRecorder()
