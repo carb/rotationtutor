@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Fetch the WoW icons used by the local UI. The running app stays offline."""
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import re
+from urllib.request import urlopen
+
+root = Path(__file__).resolve().parent.parent
+database = json.loads((root / ".deps/forever/assets/database/db.json").read_text())
+out = root / "internal/web/static/icons"
+out.mkdir(exist_ok=True)
+
+spell_ids = {
+    1787, 1857, 5171, 6774, 9885, 9907, 10441, 10626, 11198, 11269,
+    11275, 11281, 11290, 11294, 11300, 11374, 11551, 11597, 11717, 14183,
+    14185, 14278, 16511, 20572, 21850, 24932, 25289, 25360, 25362, 25782,
+    25898, 25916, 1311680, 1316709, 1325756, 1325757, 1325758, 1329549,
+}
+item_ids = {7676, 8928, 20844, 11815, 22321, 22384, 871, 19289, 20130, 23041}
+icons = {"classicon_rogue", "inv_misc_questionmark"}
+for section, ids in [("spellIcons", spell_ids), ("itemIcons", item_ids), ("items", item_ids)]:
+    icons.update(entry["icon"] for entry in database[section]
+                 if entry["id"] in ids and re.fullmatch(r"[a-z0-9_]+", entry.get("icon", "")))
+
+def download(icon):
+    dest = out / (icon + ".jpg")
+    if dest.exists():
+        return
+    url = f"https://wow.zamimg.com/images/wow/icons/medium/{icon}.jpg"
+    with urlopen(url, timeout=15) as response:
+        data = response.read(100_000)
+    if not data.startswith(b"\xff\xd8\xff"):
+        raise ValueError(f"Expected a JPEG for {icon}")
+    dest.write_bytes(data)
+
+with ThreadPoolExecutor(max_workers=6) as pool:
+    list(pool.map(download, sorted(icons)))

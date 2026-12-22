@@ -1,0 +1,232 @@
+package web
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"encoding/json"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	"rotationtutor/internal/coaches"
+	"rotationtutor/internal/combatlog"
+	"rotationtutor/internal/forever"
+	"rotationtutor/internal/tutor"
+
+	"go.uber.org/fx"
+)
+
+type fakeSimulator struct {
+	input tutor.Input
+}
+
+func (s *fakeSimulator) Compare(_ context.Context, input tutor.Input) (tutor.Model, error) {
+	s.input = input
+	return tutor.Model{
+		Baseline: tutor.Comparison{DPS: 1000, Iterations: 100, Actions: []tutor.Sample{{Name: "Death Mark", Casts: 5, DPS: 150, Uptime: 25}}},
+		Without:  map[string]float64{"Death Mark": 800},
+	}, nil
+}
+
+func fixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile("../../testdata/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func TestHTTPWorkflowWithFx(t *testing.T) {
+	engine := &fakeSimulator{}
+	var handler *Handler
+	app := fx.New(fx.NopLogger,
+		fx.Supply(fx.Annotate(engine, fx.As(new(tutor.Simulator)))),
+		fx.Provide(combatlog.NewReader, forever.NewCatalog, NewHandler,
+			fx.Annotate(tutor.NewService, fx.ParamTags("", "", `group:"tutors"`)),
+			fx.Annotate(coaches.DPS, fx.ResultTags(`group:"tutors"`)),
+			fx.Annotate(coaches.Rotation, fx.ResultTags(`group:"tutors"`)),
+			fx.Annotate(coaches.Cooldowns, fx.ResultTags(`group:"tutors"`)),
+			fx.Annotate(coaches.Execution, fx.ResultTags(`group:"tutors"`)),
+		),
+		fx.Populate(&handler),
+	)
+	if err := app.Err(); err != nil {
+		t.Fatal(err)
+	}
+
+	log := fixture(t, "pull.txt")
+	var packed bytes.Buffer
+	compressed := gzip.NewWriter(&packed)
+	if _, err := compressed.Write(log); err != nil {
+		t.Fatal(err)
+	}
+	if err := compressed.Close(); err != nil {
+		t.Fatal(err)
+	}
+	response := httptest.NewRecorder()
+	handler.Routes().ServeHTTP(response, httptest.NewRequest(http.MethodPost, "http://localhost:8765/api/encounters", &packed))
+	var pulls []combatlog.Encounter
+	if err := json.Unmarshal(response.Body.Bytes(), &pulls); err != nil {
+		t.Fatal(err, response.Body.String())
+	}
+	if response.Code != 200 || len(pulls) != 1 || pulls[0].Seconds != 150 || len(pulls[0].Players) != 1 || len(pulls[0].Targets) != 2 {
+		t.Fatalf("unexpected encounters %d %#v", response.Code, pulls)
+	}
+
+	report := submit(t, handler, log, fixture(t, "rogue.json"), nil, "observed", "")
+	if report.ActualDPS != 1240.0/150 || report.AllTargetDPS != 1440.0/150 || report.Target.Name != "Training Boss" {
+		t.Fatalf("unexpected log metrics %#v", report)
+	}
+	if engine.input.Duration != 150 || len(engine.input.Actual["Death Mark"].Casts) != 1 {
+		t.Fatalf("unexpected sim input %#v", engine.input)
+	}
+	if len(report.Findings) < 4 || report.Findings[0].Title != "Death Mark shortfall" || report.Findings[0].DPS != 160 {
+		t.Fatalf("unexpected ranking %#v", report.Findings)
+	}
+	execution := submit(t, handler, log, fixture(t, "rogue.json"), nil, "observed", "execution")
+	if execution.Profile.ID != "execution" || len(execution.Findings) < 2 || execution.Findings[0].Title != "Death" {
+		t.Fatalf("unexpected execution review %#v", execution.Findings)
+	}
+	for _, finding := range execution.Findings {
+		if finding.Category != tutor.Execution {
+			t.Fatalf("unexpected execution category %q", finding.Category)
+		}
+	}
+
+	for _, aura := range report.Auras {
+		if aura.Name == "Battle Shout" && aura.Coverage == 1 {
+			return
+		}
+	}
+	t.Fatal("missing pre-pull buff", report.Auras)
+}
+
+func TestRealForeverWorkflow(t *testing.T) {
+	engine, err := forever.NewEngine()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := combatlog.NewReader()
+	service, err := tutor.NewService(reader, engine, []tutor.Analyzer{coaches.DPS(), coaches.Rotation()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(reader, service, forever.NewCatalog())
+	report := submit(t, handler, fixture(t, "pull.txt"), fixture(t, "rogue.json"), nil, "observed", "")
+	if report.Benchmark < 100 || report.Iterations != 100 || report.Alternate == nil || *report.Alternate >= report.Benchmark {
+		t.Fatalf("unexpected benchmark %.2f vs %v with %d iterations", report.Benchmark, report.Alternate, report.Iterations)
+	}
+	var deathMark bool
+	for _, action := range report.Actions {
+		if action.Name == "Death Mark" && action.SimCasts > 1 && action.Benchmark > 0 {
+			deathMark = true
+			break
+		}
+	}
+	if !deathMark {
+		t.Fatal("no Death Mark in real sim", report.Actions)
+	}
+	for _, finding := range report.Findings {
+		if finding.Title == "Death Mark shortfall" && finding.DPS > 0 {
+			return
+		}
+	}
+	t.Fatal("no Death Mark estimate", report.Findings)
+}
+
+func TestFullSettingsAndTooltip(t *testing.T) {
+	engine, err := forever.NewEngine()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := combatlog.NewReader()
+	service, err := tutor.NewService(reader, engine, []tutor.Analyzer{coaches.DPS()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(reader, service, forever.NewCatalog())
+	settings := []byte(`{
+		"player":{"class":"ClassRogue","race":"RaceOrc","talentsString":"005320012-320002-025210231321101151",
+			"rotation":{"type":"TypeSimple","simple":{"specRotationJson":"{\"useSliceAndDice\":false}"}},
+			"consumables":{"mhWeaponImbueId":8928,"ohWeaponImbueId":20844}},
+		"raidBuffs":{"battleShout":2,"windfuryTotem":true},
+		"debuffs":{"sunderArmor":true},
+		"encounter":{"duration":60,"targets":[{"name":"Captured profile","level":63}]}
+	}`)
+	report := submit(t, handler, fixture(t, "pull.txt"), fixture(t, "rogue.json"), settings, "export", "dps")
+	if report.Benchmark < 100 || len(report.Equipment) != 17 || report.AlternateLabel != "Observed buff setup" {
+		t.Fatalf("invalid full-settings report %.1f, equipment %d, alternate %q", report.Benchmark, len(report.Equipment), report.AlternateLabel)
+	}
+
+	for _, check := range []struct {
+		path, text string
+		code       int
+	}{
+		{"/api/profiles", "DPS impact", 200},
+		{"/api/tooltip/spell/1325758", "Death Mark", 200},
+		{"/api/tooltip/item/8928", "Instant Poison VI", 200},
+		{"/api/tooltip/item/11815", "Hand of Justice", 200},
+		{"/api/icon/spell/1325758", "/icons/ability_creature_cursed_02.jpg", 307},
+	} {
+		response := httptest.NewRecorder()
+		handler.Routes().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8765"+check.path, nil))
+		if response.Code != check.code || !strings.Contains(response.Body.String()+response.Header().Get("Location"), check.text) {
+			t.Errorf("%s: %d %s", check.path, response.Code, response.Body.String())
+		}
+	}
+}
+
+func submit(t *testing.T, handler *Handler, log, addon, settings []byte, mode, profile string) tutor.Report {
+	t.Helper()
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	options, _ := json.Marshal(tutor.Options{
+		Profile: profile, Encounter: 1, Player: "Player-1-00000001", Iterations: 100, Slice: "auto", BuffMode: mode, MainPoison: 8928, OffPoison: 20844,
+	})
+	for _, field := range []struct {
+		name string
+		data []byte
+	}{{"options", options}, {"export", addon}, {"settings", settings}} {
+		if err := writer.WriteField(field.name, string(field.data)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	part, err := writer.CreateFormFile("log", "pull.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write(log); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "http://localhost:8765/api/analyze", &body)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	response := httptest.NewRecorder()
+	handler.Routes().ServeHTTP(response, req)
+	if response.Code != 200 {
+		t.Fatalf("analyze returned %d: %s", response.Code, response.Body.String())
+	}
+	var report tutor.Report
+	if err := json.Unmarshal(response.Body.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	return report
+}
+
+func TestRejectForeignOrigin(t *testing.T) {
+	handler := (&Handler{}).Routes()
+	req := httptest.NewRequest(http.MethodPost, "http://localhost:8765/api/encounters", strings.NewReader("combat log"))
+	req.Header.Set("Origin", "https://example.com")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, req)
+	if response.Code != http.StatusForbidden {
+		t.Fatalf("got %d", response.Code)
+	}
+}

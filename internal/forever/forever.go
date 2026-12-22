@@ -1,0 +1,567 @@
+// Package forever adapts the public WoWSims engine to the tutor.
+package forever
+
+import (
+	"bytes"
+	"context"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+
+	"rotationtutor/internal/tutor"
+
+	"github.com/wowsims/forever/sim"
+	"github.com/wowsims/forever/sim/core"
+	pb "github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/rogue"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
+)
+
+const Revision = "40c1345bec8195c7db6418c3bfef1a6fa12beafc"
+
+//go:embed rogue.apl.json
+var presetAPL []byte
+
+var register sync.Once
+
+type Engine struct {
+	slot chan struct{}
+}
+
+func NewEngine() (*Engine, error) {
+	if !core.WITH_DB {
+		return nil, errors.New("the WoWSims item database is missing. Build with make build or -tags=with_db")
+	}
+	register.Do(sim.RegisterAll)
+	return &Engine{slot: make(chan struct{}, 1)}, nil
+}
+
+func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Model, err error) {
+	select {
+	case e.slot <- struct{}{}:
+		defer func() { <-e.slot }()
+	case <-ctx.Done():
+		return model, ctx.Err()
+	}
+	// Upstream treats invalid gear and some APL setup failures as panics.
+	defer func() {
+		if failure := recover(); failure != nil {
+			err = fmt.Errorf("WoWSims rejected the setup: %v", failure)
+		}
+	}()
+
+	request, assumptions, err := makeRequest(input)
+	model.Assumptions = assumptions
+	if err != nil {
+		return model, err
+	}
+	observed := proto.CloneOf(request)
+	model.Buffs = setObservedBuffs(observed, input.Auras)
+	hasFullSettings := len(bytes.TrimSpace(input.Settings)) > 0 || isFull(input.Export)
+	if input.Options.BuffMode == "export" {
+		model.AlternateLabel = "Observed buff setup"
+		if !hasFullSettings {
+			return model, errors.New("the WoWSims buffs option needs a full WoWSims JSON export")
+		}
+		for key := range model.Buffs {
+			model.Buffs[key] = "Eligible for the observed-buff comparison"
+		}
+	} else {
+		request, observed = observed, request
+		model.AlternateLabel = "Without external buffs"
+		if hasFullSettings {
+			model.AlternateLabel = "WoWSims export buff setup"
+		}
+		for key := range model.Buffs {
+			model.Buffs[key] = "Modeled in the benchmark"
+		}
+	}
+	raidsEqual := proto.Equal(request.Raid, observed.Raid)
+	model.Baseline, err = run(ctx, request)
+	if err != nil {
+		return model, err
+	}
+	if !raidsEqual {
+		alternate, err := run(ctx, observed)
+		if err != nil {
+			return model, err
+		}
+		model.Alternate = &alternate
+	}
+	model.Without = map[string]float64{}
+	player := request.Raid.Parties[0].Players[0]
+	for _, item := range core.ProtoToEquipment(player.Equipment) {
+		if item.ID > 0 {
+			model.Equipment = append(model.Equipment, tutor.Equipment{ItemID: item.ID, Name: item.Name})
+		}
+	}
+	for _, spell := range []tutor.Spell{tutor.DeathMark, tutor.Slice, tutor.Rupture, tutor.Garrote, tutor.BloodFury, tutor.Vanish, tutor.Prep} {
+		casts, uptime := uses(model.Baseline, spell.Name)
+		actual := input.Actual[spell.Name]
+		shortfall := casts >= 0.6 && float64(len(actual.Casts)) < casts*0.82
+		for _, aura := range input.Auras {
+			if (aura.Side == "Your target debuff" || aura.Side == "Player buff") && spell.Matches(aura.ID, aura.Name) && uptime > 0 && aura.Seconds < uptime*0.82 {
+				shortfall = shortfall || casts >= 0.6
+			}
+		}
+		if !shortfall || ctx.Err() != nil {
+			continue
+		}
+		variant := proto.CloneOf(request)
+		rotation := variant.Raid.Parties[0].Players[0].Rotation
+		if !disable(rotation, spell) {
+			continue
+		}
+		result, variantErr := run(ctx, variant)
+		if variantErr != nil {
+			continue
+		}
+		remaining, _ := uses(result, spell.Name)
+		// An imported APL can also call an action through autocast. Require the
+		// resulting metrics to confirm that the intended presses disappeared.
+		if remaining <= 0.01 {
+			model.Without[spell.Name] = result.DPS
+		}
+	}
+	if ctx.Err() != nil {
+		return model, ctx.Err()
+	}
+	if input.Options.BuffMode == "export" {
+		model.Assumptions = append(model.Assumptions, "Benchmark uses the raid, party, player buffs and target debuffs saved in WoWSims.")
+	} else {
+		model.Assumptions = append(model.Assumptions, "Benchmark uses supported external auras tracked for at least 90% of the pull. Pre-pull and passive buffs may be missing. Partial uptime appears in the report.")
+	}
+	if player.EnableItemSwap {
+		model.Assumptions = append(model.Assumptions, "Configured item swaps are simulated. The addon export is a snapshot and may differ from the gear worn during the raid.")
+	}
+	return model, nil
+}
+
+type addonExport struct {
+	Name    string `json:"name"`
+	Class   string `json:"class"`
+	Race    string `json:"race"`
+	Talents string `json:"talents"`
+	Flavor  string `json:"flavor"`
+	Level   int    `json:"level"`
+	Gear    struct {
+		Items []json.RawMessage `json:"items"`
+	} `json:"gear"`
+	Professions []struct {
+		Name  string `json:"name"`
+		Level int32  `json:"level"`
+	} `json:"professions"`
+	Rotation json.RawMessage `json:"rotation"`
+}
+
+func isFull(data []byte) bool {
+	var envelope struct {
+		Player json.RawMessage `json:"player"`
+	}
+	return json.Unmarshal(data, &envelope) == nil && len(envelope.Player) > 0 && string(envelope.Player) != "null"
+}
+
+func makeRequest(input tutor.Input) (*pb.RaidSimRequest, []string, error) {
+	unmarshal := protojson.UnmarshalOptions{DiscardUnknown: true}
+	settings := &pb.IndividualSimSettings{}
+	full := input.Settings
+	if isFull(input.Export) && len(bytes.TrimSpace(full)) == 0 {
+		full = input.Export
+	}
+	if len(bytes.TrimSpace(full)) > 0 {
+		if err := unmarshal.Unmarshal(full, settings); err != nil || settings.Player == nil {
+			return nil, nil, errors.New("WoWSims settings must be a full individual-sim JSON export with a player")
+		}
+		if settings.GetPlayer().GetClass() != pb.Class_ClassRogue {
+			return nil, nil, errors.New("the WoWSims settings need to be from the Forever Rogue simulator")
+		}
+		if max(settings.ApiVersion, settings.Player.ApiVersion) > core.GetCurrentProtoVersion() {
+			return nil, nil, errors.New("this WoWSims export uses a newer format than the pinned simulator")
+		}
+	}
+	player := settings.Player
+	if player == nil {
+		player = &pb.Player{Class: pb.Class_ClassRogue, ReactionTimeMs: 100}
+	}
+	var warnings []string
+	if len(bytes.TrimSpace(input.Export)) > 0 && !isFull(input.Export) {
+		warnings = append(warnings, "The addon export supplies current gear and talents. Check that they match this pull.")
+		if err := applyAddon(unmarshal, player, input.Export); err != nil {
+			return nil, nil, err
+		}
+	}
+	if player.GetEquipment() == nil || len(player.GetEquipment().GetItems()) == 0 {
+		return nil, nil, errors.New("export the rogue with gear included")
+	}
+	if player.Race == pb.Race_RaceUnknown {
+		return nil, nil, errors.New("export the rogue with race included")
+	}
+	if err := validateGear(player.Equipment); err != nil {
+		return nil, nil, err
+	}
+	if player.EnableItemSwap {
+		if err := validateGear(&pb.EquipmentSpec{Items: player.GetItemSwap().GetItems()}); err != nil {
+			return nil, nil, fmt.Errorf("item swap: %w", err)
+		}
+	}
+	if err := validateTalents(player.TalentsString); err != nil {
+		return nil, nil, err
+	}
+	player.Database = nil // The pinned item database is authoritative for both sides.
+	rogueSpec := player.GetRogue()
+	if rogueSpec == nil {
+		rogueSpec = &pb.Rogue{}
+	}
+	if rogueSpec.Options == nil {
+		rogueSpec.Options = &pb.Rogue_Options{}
+	}
+	player.Spec = &pb.Player_Rogue{Rogue: rogueSpec}
+	if player.Consumables == nil {
+		player.Consumables = &pb.ConsumesSpec{}
+	}
+	if input.Options.MainPoison != 0 {
+		player.Consumables.MhWeaponImbueId = input.Options.MainPoison
+	}
+	if input.Options.OffPoison != 0 {
+		player.Consumables.OhWeaponImbueId = input.Options.OffPoison
+	}
+	if len(bytes.TrimSpace(full)) == 0 {
+		warnings = append(warnings, "Addon exports omit raid settings and consumables. Only poisons selected on this page are supplied.")
+	}
+	if err := configureRotation(player, input.Options.Slice); err != nil {
+		return nil, nil, err
+	}
+
+	encounter := settings.Encounter
+	if encounter == nil {
+		target := core.FreshDefaultTargetConfig()
+		target.Name = input.Target.Name
+		target.TankIndex = -1
+		target.MinBaseDamage = 0
+		target.SwingSpeed = 0
+		encounter = &pb.Encounter{Targets: []*pb.Target{target}, ExecuteProportion_20: 0.2, ExecuteProportion_35: 0.35}
+		warnings = append(warnings, "Target uses WoWSims' generic level 63 armor and execute assumptions. Use full WoWSims JSON to set boss stats and creature type.")
+	} else {
+		if len(encounter.Targets) != 1 || encounter.Targets[0].GetDisabledAtStart() {
+			return nil, nil, errors.New("set the WoWSims encounter to one enabled target before exporting")
+		}
+		encounter.Targets[0].TankIndex = -1
+	}
+	encounter.Duration = input.Duration
+	encounter.DurationVariation = 0
+	warnings = append(warnings, "The benchmark uses one continuously available target for the recorded pull length. Movement, deaths, raid assignments and phase transitions are separate log evidence.")
+	return &pb.RaidSimRequest{
+		Type:       pb.SimType_SimTypeIndividual,
+		Encounter:  encounter,
+		Raid:       &pb.Raid{Buffs: settings.RaidBuffs, Debuffs: settings.Debuffs, Parties: []*pb.Party{{Players: []*pb.Player{player}, Buffs: settings.PartyBuffs}}},
+		SimOptions: &pb.SimOptions{Iterations: int32(input.Options.Iterations), RandomSeed: 12407},
+	}, warnings, nil
+}
+
+func validateGear(gear *pb.EquipmentSpec) error {
+	if len(gear.GetItems()) > int(pb.ItemSlot_ItemSlotRanged)+1 {
+		return errors.New("the gear export has too many slots")
+	}
+	for _, equipped := range gear.GetItems() {
+		itemID := equipped.GetId()
+		if itemID == 0 {
+			continue
+		}
+		item := core.GetItemByID(itemID)
+		if item == nil {
+			return fmt.Errorf("item %d is missing from the pinned WoWSims database", itemID)
+		}
+		if enchant := equipped.GetEnchant(); enchant != 0 && core.GetEnchantByEffectID(enchant) == nil {
+			return fmt.Errorf("%s uses enchant %d, which is missing from the pinned WoWSims database", item.Name, enchant)
+		}
+	}
+	return nil
+}
+
+func validateTalents(raw string) error {
+	trees := strings.Split(raw, "-")
+	if len(trees) > len(rogue.TalentTreeSizes) || raw == "" || raw == "--" {
+		return errors.New("export the rogue with Forever talents included")
+	}
+	for i, tree := range trees {
+		if len(tree) > rogue.TalentTreeSizes[i] {
+			return errors.New("talent string does not fit the Forever Rogue talent trees")
+		}
+		for _, rank := range tree {
+			if rank < '0' || rank > '5' {
+				return errors.New("invalid rank in the rogue talent string")
+			}
+		}
+	}
+	return nil
+}
+
+func applyAddon(unmarshal protojson.UnmarshalOptions, player *pb.Player, data []byte) error {
+	var addon addonExport
+	if err := json.Unmarshal(data, &addon); err != nil || !strings.EqualFold(addon.Class, "rogue") {
+		return errors.New("paste the WoWSims Exporter JSON for a Forever Rogue")
+	}
+	if addon.Flavor != "" && addon.Flavor != "forever" {
+		return errors.New("the addon export is from a different WoW game version")
+	}
+	if addon.Level != 0 && addon.Level != core.CharacterLevel {
+		return fmt.Errorf("the pinned sim expects a level %d rogue", core.CharacterLevel)
+	}
+	if addon.Talents != "" && addon.Talents != "--" {
+		player.TalentsString = addon.Talents
+	}
+	if addon.Name != "" {
+		player.Name = addon.Name
+	}
+	normalize := func(s string) string {
+		return strings.ToLower(strings.NewReplacer(" ", "", "-", "", "'", "").Replace(s))
+	}
+	if addon.Race != "" {
+		player.Race = pb.Race_RaceUnknown
+		for name, number := range pb.Race_value {
+			if normalize(strings.TrimPrefix(name, "Race")) == normalize(addon.Race) {
+				player.Race = pb.Race(number)
+				break
+			}
+		}
+	}
+	if addon.Gear.Items != nil {
+		gear := &pb.EquipmentSpec{}
+		for _, row := range addon.Gear.Items {
+			item := &pb.ItemSpec{}
+			if string(row) != "null" {
+				if err := unmarshal.Unmarshal(row, item); err != nil {
+					return fmt.Errorf("invalid addon gear entry: %w", err)
+				}
+			}
+			gear.Items = append(gear.Items, item)
+		}
+		player.Equipment = gear
+	}
+	if addon.Professions != nil {
+		if len(addon.Professions) > 2 {
+			return errors.New("the addon export has more than two professions")
+		}
+		player.Profession1, player.Profession2, player.Prof1Rank, player.Prof2Rank = 0, 0, 0, 0
+		for i, entry := range addon.Professions {
+			var profession pb.Profession
+			for name, number := range pb.Profession_value {
+				if normalize(name) == normalize(entry.Name) {
+					profession = pb.Profession(number)
+					break
+				}
+			}
+			if profession == pb.Profession_ProfessionUnknown {
+				return fmt.Errorf("unsupported profession %q", entry.Name)
+			}
+			if i == 0 {
+				player.Profession1, player.Prof1Rank = profession, entry.Level
+			} else {
+				player.Profession2, player.Prof2Rank = profession, entry.Level
+			}
+		}
+	}
+	if len(addon.Rotation) > 0 && string(addon.Rotation) != "null" {
+		rotation := &pb.APLRotation{}
+		if err := unmarshal.Unmarshal(addon.Rotation, rotation); err != nil {
+			return fmt.Errorf("invalid addon rotation: %w", err)
+		}
+		player.Rotation = rotation
+	}
+	return nil
+}
+
+func configureRotation(player *pb.Player, slice string) error {
+	existing := player.GetRotation()
+	if len(existing.GetPriorityList()) > 0 && existing.GetType() != pb.APLRotation_TypeSimple {
+		if slice != "auto" && slice != "" {
+			return errors.New("edit Slice and Dice in the imported custom APL or select From build")
+		}
+		return nil
+	}
+	rotation := &pb.APLRotation{}
+	if err := protojson.Unmarshal(presetAPL, rotation); err != nil {
+		return err
+	}
+	talents := strings.Split(player.TalentsString, "-")[0]
+	simple := &pb.Rogue_Rotation{UseSliceAndDice: len(talents) > 5 && talents[5] == '3'}
+	if value := existing.GetSimple().GetSpecRotationJson(); value != "" {
+		if err := protojson.Unmarshal([]byte(value), simple); err != nil {
+			return fmt.Errorf("invalid configurable Rogue rotation: %w", err)
+		}
+	}
+	if slice != "" && slice != "auto" {
+		simple.UseSliceAndDice = slice == "on"
+	}
+	values := map[string]bool{"Use Slice and Dice": simple.UseSliceAndDice, "Use Backstab": simple.UseBackstab, "Use Expose Armor": simple.UseExposeArmor, "Start In Stealth": simple.StartInStealth}
+	// JSON-merging through the preset keeps the APL's spell IDs and conditions intact.
+	for _, variable := range rotation.ValueVariables {
+		if value, ok := values[variable.Name]; ok {
+			variable.Value.GetConst().Val = strconv.FormatBool(value)
+		}
+	}
+	ranks := map[int32][2]int32{}
+	if simple.UseBackstabRank_9 {
+		ranks[11281] = [2]int32{25300, 9}
+	}
+	if simple.UseEviscerateRank_9 {
+		ranks[11300] = [2]int32{31016, 9}
+	}
+	if len(ranks) > 0 {
+		replaceSpellIDs(rotation.ProtoReflect(), ranks)
+	}
+
+	var scheduled []*pb.APLListItem
+	cooldowns := existing.GetSimple().GetCooldowns()
+	if len(cooldowns.GetCooldowns()) == 0 {
+		cooldowns = player.Cooldowns
+	}
+	for _, entry := range cooldowns.GetCooldowns() {
+		if entry.GetId() == nil || len(entry.Timings) == 0 {
+			continue
+		}
+		times := make([]string, 0, len(entry.Timings))
+		for _, at := range entry.Timings {
+			if math.IsNaN(at) || math.IsInf(at, 0) {
+				return errors.New("invalid cooldown timing")
+			}
+			times = append(times, fmt.Sprintf("%.1fs", at))
+		}
+		scheduled = append(scheduled, &pb.APLListItem{Action: &pb.APLAction{Action: &pb.APLAction_Schedule{
+			Schedule: &pb.APLActionSchedule{Schedule: strings.Join(times, ", "), InnerAction: &pb.APLAction{Action: &pb.APLAction_CastSpell{CastSpell: &pb.APLActionCastSpell{SpellId: entry.Id}}}},
+		}}})
+	}
+	rotation.PriorityList = append(scheduled, rotation.PriorityList...)
+	player.Rotation = rotation
+	return nil
+}
+
+func uses(result tutor.Comparison, name string) (casts, uptime float64) {
+	for _, action := range result.Actions {
+		if action.Name == name {
+			casts += action.Casts
+			uptime = max(uptime, action.Uptime)
+		}
+	}
+	return
+}
+
+func run(ctx context.Context, request *pb.RaidSimRequest) (tutor.Comparison, error) {
+	if err := ctx.Err(); err != nil {
+		return tutor.Comparison{}, err
+	}
+	signals := simsignals.CreateSignals()
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-ctx.Done():
+			signals.Abort.Trigger()
+		case <-done:
+		}
+	}()
+	result := core.RunSim(proto.CloneOf(request), nil, signals)
+	if err := ctx.Err(); err != nil {
+		return tutor.Comparison{}, err
+	}
+	if issue := result.GetError(); issue != nil {
+		return tutor.Comparison{}, errors.New(strings.SplitN(issue.GetMessage(), "\n", 2)[0])
+	}
+	parties := result.GetRaidMetrics().GetParties()
+	if len(parties) != 1 || len(parties[0].Players) == 0 || result.IterationsDone <= 0 {
+		return tutor.Comparison{}, errors.New("WoWSims returned no rogue metrics")
+	}
+	unit := parties[0].Players[0]
+	iter := float64(result.IterationsDone)
+	byName := map[string]tutor.Sample{}
+	for _, action := range unit.Actions {
+		id := action.GetId()
+		sample := tutor.Sample{SpellID: id.GetSpellId(), ItemID: id.GetItemId(), Name: actionName(id)}
+		if sample.Name == "" {
+			continue
+		}
+		for _, target := range action.Targets {
+			sample.Casts += float64(target.ManualCasts) / iter
+			sample.DPS += target.Damage / iter / result.AvgIterationDuration
+		}
+		if sample.ItemID > 0 {
+			if item := core.GetItemByID(sample.ItemID); item != nil {
+				for _, effect := range item.ItemEffects {
+					if effect.GetOnUse() != nil && effect.BuffId > 0 {
+						sample.LogIDs = append(sample.LogIDs, effect.BuffId)
+					}
+				}
+			}
+		}
+		for _, spell := range []tutor.Spell{tutor.DeathMark, tutor.Slice, tutor.Rupture, tutor.Garrote, tutor.BloodFury, tutor.Vanish, tutor.Prep} {
+			if spell.Matches(sample.SpellID, sample.Name) {
+				sample.Name = spell.Name
+				break
+			}
+		}
+		prior := byName[sample.Name]
+		sample.Casts += prior.Casts
+		sample.DPS += prior.DPS
+		sample.LogIDs = append(sample.LogIDs, prior.LogIDs...)
+		sample.ItemID = max(sample.ItemID, prior.ItemID)
+		byName[sample.Name] = sample
+	}
+	setUp := func(auras []*pb.AuraMetrics, spells ...tutor.Spell) {
+		for _, aura := range auras {
+			for _, spell := range spells {
+				if spell.Matches(aura.Id.GetSpellId(), "") {
+					sample := byName[spell.Name]
+					sample.Name = spell.Name
+					sample.Uptime = max(sample.Uptime, aura.UptimeSecondsAvg)
+					byName[spell.Name] = sample
+				}
+			}
+		}
+	}
+	setUp(unit.Auras, tutor.Slice, tutor.BloodFury)
+	for _, target := range result.GetEncounterMetrics().GetTargets() {
+		setUp(target.Auras, tutor.DeathMark, tutor.Rupture, tutor.Garrote)
+	}
+	samples := make([]tutor.Sample, 0, len(byName))
+	for _, sample := range byName {
+		slices.Sort(sample.LogIDs)
+		sample.LogIDs = slices.Compact(sample.LogIDs)
+		samples = append(samples, sample)
+	}
+	dps := unit.GetDps()
+	if dps.GetAvg() <= 0 || math.IsNaN(dps.GetAvg()) || math.IsInf(dps.GetAvg(), 0) {
+		return tutor.Comparison{}, errors.New("WoWSims produced no damage. Check the gear, talents and APL")
+	}
+	return tutor.Comparison{DPS: dps.GetAvg(), Spread: dps.GetStdev(), Iterations: int(result.IterationsDone), Actions: samples}, nil
+}
+
+func actionName(id *pb.ActionID) string {
+	if item := id.GetItemId(); item != 0 {
+		if data := core.GetItemByID(item); data != nil {
+			return data.Name
+		}
+		if data := core.GetConsumableByID(item); data.Id != 0 {
+			return data.Name
+		}
+		return fmt.Sprintf("Item %d", item)
+	}
+	if spell := id.GetSpellId(); spell != 0 {
+		if found := spelldata.Find(spell); found != nil {
+			return found.Name
+		}
+		return fmt.Sprintf("Spell %d", spell)
+	}
+	if id.GetOtherId() == pb.OtherAction_OtherActionAttack {
+		return "Melee"
+	}
+	return ""
+}

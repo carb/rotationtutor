@@ -1,0 +1,162 @@
+package forever
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/wowsims/forever/assets/database"
+	pb "github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
+)
+
+type Tooltip struct {
+	Name    string   `json:"name"`
+	Quality int32    `json:"quality,omitempty"`
+	Details []string `json:"details,omitempty"`
+}
+
+type Catalog struct {
+	spells      map[int32]*pb.IconData
+	items       map[int32]*pb.UIItem
+	itemIcons   map[int32]*pb.IconData
+	consumables map[int32]*pb.Consumable
+}
+
+func NewCatalog() *Catalog {
+	data := database.Load()
+	catalog := &Catalog{
+		spells:      make(map[int32]*pb.IconData, len(data.SpellIcons)),
+		items:       make(map[int32]*pb.UIItem, len(data.Items)),
+		itemIcons:   make(map[int32]*pb.IconData, len(data.ItemIcons)),
+		consumables: make(map[int32]*pb.Consumable, len(data.Consumables)),
+	}
+	for _, spell := range data.SpellIcons {
+		catalog.spells[spell.Id] = spell
+	}
+	for _, item := range data.Items {
+		catalog.items[item.Id] = item
+	}
+	for _, icon := range data.ItemIcons {
+		catalog.itemIcons[icon.Id] = icon
+	}
+	for _, item := range data.Consumables {
+		catalog.consumables[item.Id] = item
+	}
+	return catalog
+}
+
+func (c *Catalog) Icon(kind string, id int32) string {
+	if kind == "spell" {
+		return c.spells[id].GetIcon()
+	}
+	if item := c.items[id]; item != nil && item.Icon != "" {
+		return item.Icon
+	}
+	return c.itemIcons[id].GetIcon()
+}
+
+func (c *Catalog) Tooltip(kind string, id int32) (Tooltip, bool) {
+	if kind == "spell" {
+		icon := c.spells[id]
+		record := spelldata.Find(id)
+		if record == nil {
+			return Tooltip{Name: icon.GetName()}, icon != nil
+		}
+		entry := Tooltip{Name: record.Name}
+		if record.Rank != "" {
+			entry.Details = append(entry.Details, record.Rank)
+		}
+		if duration := record.Duration(); duration > 0 && duration < 24*time.Hour {
+			entry.Details = append(entry.Details, fmt.Sprintf("%g sec base duration", duration.Seconds()))
+		}
+		if cooldown := max(record.Cooldown(), record.CategoryCooldown()); cooldown > 0 {
+			entry.Details = append(entry.Details, fmt.Sprintf("%g sec base cooldown", cooldown.Seconds()))
+		}
+		if note := abilityNotes[record.Name]; note != "" {
+			entry.Details = append(entry.Details, note)
+		}
+		return entry, true
+	}
+
+	if consumable := c.consumables[id]; consumable != nil {
+		entry := Tooltip{Name: consumable.Name}
+		description := strings.TrimPrefix(consumable.Type.String(), "ConsumableType")
+		if description != "Unknown" {
+			entry.Details = append(entry.Details, description)
+		}
+		entry.Details = append(entry.Details, itemEffects(consumable.ItemEffects)...)
+		if note := poisonNotes[id]; note != "" {
+			entry.Details = append(entry.Details, note)
+		}
+		return entry, true
+	}
+	if item := c.items[id]; item != nil {
+		details := make([]string, 0)
+		if item.Ilvl > 0 {
+			details = append(details, fmt.Sprintf("Item level %d", item.Ilvl))
+		}
+		base := item.ScalingOptions[0]
+		if item.WeaponSpeed > 0 {
+			details = append(details, fmt.Sprintf("%.0f–%.0f damage · %.2f speed", base.GetWeaponDamageMin(), base.GetWeaponDamageMax(), item.WeaponSpeed))
+		}
+		for _, id := range slices.Sorted(maps.Keys(base.GetStats())) {
+			value := base.Stats[id]
+			name := stats.Stat(id).StatName()
+			if value != 0 && name != "" {
+				details = append(details, fmt.Sprintf("%+g %s", value, name))
+			}
+		}
+		details = append(details, itemEffects(item.ItemEffects)...)
+		if item.SetName != "" {
+			details = append(details, item.SetName)
+		}
+		return Tooltip{Name: item.Name, Quality: int32(item.Quality), Details: details}, true
+	}
+	icon := c.itemIcons[id]
+	return Tooltip{Name: icon.GetName()}, icon != nil
+}
+
+func itemEffects(effects []*pb.ItemEffect) []string {
+	var details []string
+	for _, effect := range effects {
+		name := effect.BuffName
+		if name == "" {
+			if record := spelldata.Find(effect.BuffId); record != nil {
+				name = record.Name
+			}
+		}
+		if name == "" {
+			continue
+		}
+		if effect.EffectDurationMs > 0 {
+			name += fmt.Sprintf(" · %g sec", float64(effect.EffectDurationMs)/1000)
+		}
+		if use := effect.GetOnUse(); use != nil {
+			name = "Use · " + name
+			if cooldown := max(use.CooldownMs, use.CategoryCooldownMs); cooldown > 0 {
+				name += fmt.Sprintf(" · %g sec cooldown", float64(cooldown)/1000)
+			}
+		}
+		details = append(details, name)
+	}
+	return details
+}
+
+var abilityNotes = map[string]string{
+	"Death Mark":     "Stores damage dealt while the mark is active. Garrote and Rupture contribute at double the rate.",
+	"Slice and Dice": "Increases melee attack speed. Duration scales with combo points.",
+	"Garrote":        "Bleed applied from stealth.",
+	"Rupture":        "Bleed finisher. Duration and damage scale with combo points.",
+	"Blood Fury":     "Increases attack power and spell power by 10% for 15 sec.",
+	"Sunder Armor":   "Reduces armor. Stacks up to five times.",
+	"Hemorrhage":     "Increases the target’s Garrote and Rupture damage taken from this rogue.",
+}
+
+var poisonNotes = map[int32]string{
+	8928:  "Weapon poison. Deals instant Nature damage on proc.",
+	20844: "Weapon poison. Applies a stacking Nature damage effect.",
+}
