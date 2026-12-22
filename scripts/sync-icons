@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch the WoW icons used by the local UI. Bundle common icons and verified supplements."""
+"""Fetch the WoW icons used by the local UI. Bundle common Wowhead icons."""
 
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -18,10 +18,10 @@ spell_ids = {
     14185, 14278, 16511, 20572, 21850, 24932, 25289, 25360, 25362, 25782,
     25898, 25916, 1311680, 1316709, 1325756, 1325757, 1325758, 1329549,
 }
-item_ids = {7676, 8928, 20844, 11815, 22321, 22384, 871, 19289, 20130, 23041}
+item_ids = {7676, 8928, 20844, 252483, 11815, 22321, 22384, 871, 19289, 20130, 23041}
 icons = {"classicon_rogue", "inv_misc_questionmark"}
-supplements = json.loads((root / "internal/forever/item-icons.json").read_text())
-icons.update(supplements.values())
+catalog = json.loads((root / "internal/forever/icon-catalog.json").read_text())
+icons.update(icon for icon, ids in catalog["item"].items() if item_ids.intersection(ids))
 for section, ids in [("spellIcons", spell_ids), ("itemIcons", item_ids), ("items", item_ids)]:
     icons.update(entry["icon"] for entry in database[section]
                  if entry["id"] in ids and re.fullmatch(r"[a-z0-9_]+", entry.get("icon", "")))

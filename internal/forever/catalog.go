@@ -21,30 +21,39 @@ type Tooltip struct {
 	Details []string `json:"details,omitempty"`
 }
 
-//go:embed item-icons.json
-var missingItemIconData []byte
+//go:embed icon-catalog.json
+var iconCatalogData []byte
 
 type Catalog struct {
-	missingItemIcons map[int32]string
-	spells           map[int32]*pb.IconData
-	items            map[int32]*pb.UIItem
-	itemIcons        map[int32]*pb.IconData
-	consumables      map[int32]*pb.Consumable
+	itemArtwork  map[int32]string
+	spellArtwork map[int32]string
+	hostedIcons  []string
+	spells       map[int32]*pb.IconData
+	items        map[int32]*pb.UIItem
+	itemIcons    map[int32]*pb.IconData
+	consumables  map[int32]*pb.Consumable
 }
 
 func NewCatalog() (*Catalog, error) {
 	data := database.Load()
-	var missingItemIcons map[int32]string
-	if err := json.Unmarshal(missingItemIconData, &missingItemIcons); err != nil {
-		return nil, fmt.Errorf("read item icon supplements: %w", err)
+	var icons struct {
+		Item   map[string][]int32 `json:"item"`
+		Spell  map[string][]int32 `json:"spell"`
+		Hosted []string           `json:"hosted"`
+	}
+	if err := json.Unmarshal(iconCatalogData, &icons); err != nil {
+		return nil, fmt.Errorf("read icon catalog: %w", err)
 	}
 	catalog := &Catalog{
-		missingItemIcons: missingItemIcons,
-		spells:           make(map[int32]*pb.IconData, len(data.SpellIcons)),
-		items:            make(map[int32]*pb.UIItem, len(data.Items)),
-		itemIcons:        make(map[int32]*pb.IconData, len(data.ItemIcons)),
-		consumables:      make(map[int32]*pb.Consumable, len(data.Consumables)),
+		itemArtwork:  indexArtwork(icons.Item),
+		spellArtwork: indexArtwork(icons.Spell),
+		hostedIcons:  icons.Hosted,
+		spells:       make(map[int32]*pb.IconData, len(data.SpellIcons)),
+		items:        make(map[int32]*pb.UIItem, len(data.Items)),
+		itemIcons:    make(map[int32]*pb.IconData, len(data.ItemIcons)),
+		consumables:  make(map[int32]*pb.Consumable, len(data.Consumables)),
 	}
+
 	for _, spell := range data.SpellIcons {
 		catalog.spells[spell.Id] = spell
 	}
@@ -60,17 +69,35 @@ func NewCatalog() (*Catalog, error) {
 	return catalog, nil
 }
 
+func indexArtwork(groups map[string][]int32) map[int32]string {
+	index := make(map[int32]string)
+	for icon, ids := range groups {
+		for _, id := range ids {
+			index[id] = icon
+		}
+	}
+	return index
+}
+
 func (c *Catalog) Icon(kind string, id int32) string {
 	if kind == "spell" {
+		if icon := c.spellArtwork[id]; icon != "" {
+			return icon
+		}
 		return c.spells[id].GetIcon()
+	}
+	if icon := c.itemArtwork[id]; icon != "" {
+		return icon
 	}
 	if item := c.items[id]; item != nil && item.Icon != "" {
 		return item.Icon
 	}
-	if icon := c.itemIcons[id].GetIcon(); icon != "" {
-		return icon
-	}
-	return c.missingItemIcons[id]
+	return c.itemIcons[id].GetIcon()
+}
+
+func (c *Catalog) HostsIcon(icon string) bool {
+	_, found := slices.BinarySearch(c.hostedIcons, icon)
+	return found
 }
 
 // IconFallback returns a bundled gear slot image when the item has no usable icon.

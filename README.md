@@ -14,7 +14,7 @@ make run
 
 Open [RotationTutor](http://127.0.0.1:8765/). Upload a plain or gzip-compressed combat log, select the encounter and character, and paste or load the addon's JSON. Select a review focus and click **Analyze pull**. Use [pull.txt](testdata/pull.txt) and [rogue.json](testdata/rogue.json) to try the workflow with a synthetic pull.
 
-To run a compiled copy, use `make build` and `./bin/rotationtutor`. Pass `-port 8766` to change the port. The app binds to loopback. It serves bundled icons locally and loads additional icon artwork from the Wowhead CDN. Combat logs, character exports, and simulation results stay on this computer.
+To run a compiled copy, use `make build` and `./bin/rotationtutor`. Pass `-port 8766` to change the port. The app binds to loopback. It serves bundled icons locally and loads additional artwork from WoWSims or Wowhead. Combat logs, character exports, and simulation results stay on this computer.
 
 ## Benchmark settings
 
@@ -26,4 +26,6 @@ The benchmark uses one continuously available target and the recorded pull durat
 
 Implement `tutor.Analyzer` and register its constructor in the Fx `tutors` group in [main.go](cmd/rotationtutor/main.go). The analyzer receives parsed pull evidence, benchmark metrics, and ability comparisons through `tutor.Review`. The server lists registered profiles in the browser. [coaches.go](internal/coaches/coaches.go) contains the built-in profiles.
 
-The engine links directly to [WoWSims Forever](https://github.com/wowsims/forever). The bundled Rogue APL comes from that revision under the [WoWSims MIT license](internal/forever/LICENSE-WoWSims). World of Warcraft icons are Blizzard artwork sourced from the [Wowhead CDN](https://wow.zamimg.com/images/wow/icons/medium/classicon_rogue.jpg).
+See the [icon coverage audit](docs/icon-coverage.md) for verified artwork and remaining fallbacks.
+
+The engine links directly to [WoWSims Forever](https://github.com/wowsims/forever). The bundled Rogue APL comes from that revision under the [WoWSims MIT license](internal/forever/LICENSE-WoWSims). World of Warcraft icons are Blizzard artwork. See the audit for the artwork sources.

@@ -34,8 +34,9 @@ var assets embed.FS
 const maxBody int64 = 512 << 20
 const maxJSON int64 = 2 << 20
 const iconCDN = "https://wow.zamimg.com"
+const wowsimsCDN = "https://www.wowsims.com"
 
-var iconName = regexp.MustCompile(`^[a-z0-9_]+$`)
+var iconName = regexp.MustCompile(`^[a-z0-9_-]+$`)
 
 type Config struct {
 	Port string
@@ -70,6 +71,8 @@ func (h *Handler) Routes() http.Handler {
 			localAsset := "icons/" + icon + ".jpg"
 			if _, err := fs.Stat(files, localAsset); err == nil {
 				location = "/" + localAsset
+			} else if h.catalog.HostsIcon(icon) {
+				location = wowsimsCDN + "/forever/assets/icons/" + icon + ".jpg"
 			} else {
 				location = iconCDN + "/images/wow/icons/medium/" + icon + ".jpg"
 			}
@@ -96,7 +99,7 @@ func (h *Handler) Routes() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' "+iconCDN+"; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' "+iconCDN+" "+wowsimsCDN+"; frame-ancestors 'none'")
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil || (host != "127.0.0.1" && host != "localhost") {
 			http.Error(w, "Open the local RotationTutor address.", http.StatusForbidden)

@@ -186,10 +186,16 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		{"/api/tooltip/item/8928", "Instant Poison VI", 200},
 		{"/api/tooltip/item/11815", "Hand of Justice", 200},
 		{"/api/artwork/spell/1325758", "/icons/ability_creature_cursed_02.jpg", 307},
-		{"/api/artwork/item/226829", "https://wow.zamimg.com/images/wow/icons/medium/inv_helmet_41.jpg", 307},
+		{"/api/artwork/item/226829", "https://www.wowsims.com/forever/assets/icons/inv_helmet_41.jpg", 307},
 		{"/api/artwork/item/226829?fallback", "/icons/slots/head.jpg", 307},
 		{"/api/artwork/item/252483", "/icons/inv_chest_leather_08.jpg", 307},
 		{"/api/artwork/item/252483?fallback", "/icons/slots/chest.jpg", 307},
+		{"/api/artwork/item/277010", "/icons/fdid_7758822.jpg", 307},
+		{"/api/artwork/item/278555", "/icons/fdid_8095489.jpg", 307},
+		{"/api/artwork/item/281631", "/icons/fdid_8119728.jpg", 307},
+		{"/api/artwork/item/276721", "/icons/slots/chest.jpg", 307},
+		{"/api/artwork/spell/1309950", "/icons/fdid_252996.jpg", 307},
+		{"/api/artwork/spell/433", "/icons/fdid_134062.jpg", 307},
 		{"/api/artwork/spell/2147483647", "/icons/inv_misc_questionmark.jpg", 307},
 	} {
 		response := httptest.NewRecorder()

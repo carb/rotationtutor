@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Audit WoWSims item, spell, and enchant artwork. See docs/icon-coverage.md."""
+
+import argparse
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+import csv
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+import subprocess
+from urllib.error import HTTPError, URLError
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+DATABASE = ROOT / ".deps/forever/assets/database"
+ASSETS = ROOT / "internal/web/static/icons"
+OUTPUT = ROOT / "internal/forever/icon-catalog.json"
+MISSING = ROOT / "docs/icon-fallbacks.csv"
+BUILD = "1.60.1.71542"
+WOWSIMS = "https://www.wowsims.com/forever/assets/icons"
+WOWHEAD = "https://wow.zamimg.com/images/wow/icons/medium"
+WAGO = "https://wago.tools"
+PLACEHOLDER = "inv_misc_questionmark"
+
+
+def read_json(path):
+    return json.loads(path.read_text())
+
+
+def icon_name(name):
+    name = (name or "").lower()
+    return name if name != PLACEHOLDER and re.fullmatch(r"[a-z0-9_-]+", name) else ""
+
+
+def fetch(url, limit):
+    with urlopen(url, timeout=15) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError(f"Response exceeds {limit} bytes: {url}")
+    return data
+
+
+def cached_source(cache, filename, url, limit):
+    path = cache / filename
+    if not path.exists():
+        path.write_bytes(fetch(url, limit))
+    return path
+
+
+def client_icons(cache):
+    def rows(table):
+        path = cached_source(cache, table + ".csv", f"{WAGO}/db2/{table}/csv?build={BUILD}", 20_000_000)
+        with path.open(newline="") as source:
+            yield from csv.DictReader(source)
+
+    names = {
+        int(row["ID"]): icon_name(Path(row["FileName"]).stem)
+        for row in rows("ManifestInterfaceData")
+        if row["FilePath"].strip("\\").lower() == r"interface\icons"
+    }
+    appearances = {row["ID"]: int(row["DefaultIconFileDataID"]) for row in rows("ItemAppearance")}
+    default_appearance = {
+        int(row["ItemID"]): appearances.get(row["ItemAppearanceID"], 0)
+        for row in rows("ItemModifiedAppearance")
+        if row["ItemAppearanceModifierID"] == "0" and row["OrderIndex"] == "0"
+    }
+    items = {int(row["ID"]): int(row["IconFileDataID"]) for row in rows("Item")}
+    spell_defaults = {}
+    spell_variants = defaultdict(set)
+    for row in rows("SpellMisc"):
+        spell_id = int(row["SpellID"])
+        file_id = next((id for id in (int(row["SpellIconFileDataID"]), int(row["ActiveIconFileDataID"]))
+                        if id not in (0, 134400)), 0)
+        if file_id:
+            spell_variants[spell_id].add(file_id)
+            if row["DifficultyID"] == "0":
+                spell_defaults[spell_id] = file_id
+    spells = {id: next(iter(ids)) for id, ids in spell_variants.items() if len(ids) == 1}
+    spells.update(spell_defaults)
+    for item_id, file_id in default_appearance.items():
+        if not items.get(item_id) or names.get(items[item_id]) == "":
+            items[item_id] = file_id
+    return {"item": items, "spell": spells}, names
+
+
+def catalog_rows():
+    items, spells, enchants = {}, {}, {}
+    for filename in ("db.json", "leftover_db.json"):
+        dataset = read_json(DATABASE / filename)
+        for field, output in (("items", items), ("itemIcons", items), ("spellIcons", spells)):
+            for row in dataset.get(field, []):
+                previous = output.get(row["id"], ("", ""))
+                output[row["id"]] = (row["name"], icon_name(row.get("icon")) or previous[1])
+        for row in dataset.get("enchants", []):
+            key = (row["effectId"], row.get("type", 0), row["name"])
+            enchants[key] = icon_name(row.get("icon"))
+
+    tooltip_items, tooltip_spells = {}, {}
+    for filename in ("tooltips_extra.json", "tooltips.json"):
+        dataset = read_json(DATABASE / filename)
+        for field, output in (("items", tooltip_items), ("spells", tooltip_spells)):
+            for id, row in dataset[field].items():
+                previous = output.get(int(id), ("", ""))
+                output[int(id)] = (row.get("n") or previous[0], icon_name(row.get("i")) or previous[1])
+    return {"item": items, "spell": spells}, {"item": tooltip_items, "spell": tooltip_spells}, enchants
+
+
+def lookup_wowhead(task):
+    kind, id = task
+    try:
+        row = json.loads(fetch(f"https://nether.wowhead.com/forever/tooltip/{kind}/{id}", 200_000))
+        return task, (row.get("name", ""), icon_name(row.get("icon")))
+    except (HTTPError, URLError, TimeoutError, ValueError):
+        return task, ("", "")
+
+
+def check_jpeg(name):
+    for _ in range(2):
+        try:
+            return name, fetch(f"{WOWHEAD}/{name}.jpg", 100_000).startswith(b"\xff\xd8\xff")
+        except HTTPError as error:
+            if error.code in (403, 404, 410):
+                return name, False
+        except (URLError, TimeoutError, ValueError):
+            pass
+    return name, False
+
+
+def bundle_client_icon(task):
+    name, file_id = task
+    from PIL import Image
+
+    try:
+        # Wago's texture endpoint serves the original client file to curl.
+        raw = subprocess.run(
+            ["curl", "--fail", "--silent", "--show-error", "--max-time", "15",
+             "--retry", "2", "--max-filesize", "2000000", f"{WAGO}/api/casc/{file_id}?build={BUILD}"],
+            check=True, capture_output=True,
+        ).stdout
+        if not raw.startswith((b"BLP1", b"BLP2")):
+            return name, False
+        with Image.open(BytesIO(raw)) as icon:
+            icon = icon.convert("RGB")
+            icon.thumbnail((56, 56))
+            buffer = BytesIO()
+            icon.save(buffer, "JPEG", quality=90)
+        (ASSETS / f"{name}.jpg").write_bytes(buffer.getvalue())
+        return name, True
+    except (subprocess.CalledProcessError, OSError, ValueError):
+        return name, False
+
+
+def load_supplement(cache, file, jobs, fetch_one, pool):
+    path = cache / file
+    memo = read_json(path) if path.exists() else {}
+    for key, value in pool.map(fetch_one, jobs):
+        memo[key] = value
+    path.write_text(json.dumps(memo, indent=2) + "\n")
+    return memo
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cache", type=Path, default=ROOT / ".deps/icon-audit")
+    args = parser.parse_args()
+    cache = args.cache
+    cache.mkdir(parents=True, exist_ok=True)
+
+    core, tooltips, enchants = catalog_rows()
+    client, file_names = client_icons(cache)
+    file_ids = {name: id for id, name in file_names.items() if name}
+    hosted = set(read_json(cached_source(cache, "hosted.json", f"{WOWSIMS}/manifest.json", 1_000_000)))
+    bundled = {path.stem for path in ASSETS.glob("*.jpg")}
+
+    wanted = {"item": core["item"].keys() | tooltips["item"].keys(),
+              "spell": core["spell"].keys() | tooltips["spell"].keys()}
+    records, unresolved = {}, []
+    for kind, ids in wanted.items():
+        for id in sorted(ids):
+            name, original = core[kind].get(id, ("", ""))
+            tip_name, tip_icon = tooltips[kind].get(id, ("", ""))
+            file_id = client[kind].get(id, 0)
+            client_name = file_names.get(file_id, "") or (f"fdid_{file_id}" if file_id not in (0, 134400) else "")
+            candidates = list(dict.fromkeys(icon for icon in (original, tip_icon, client_name) if icon))
+            records[kind, id] = [name or tip_name, original, candidates]
+            if client_name and file_id:
+                file_ids[client_name] = file_id
+            if not candidates:
+                unresolved.append((kind, id))
+
+    lookup_cache = cache / "wowhead-records.json"
+    lookup = read_json(lookup_cache) if lookup_cache.exists() else {}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        fresh = [pair for pair in unresolved if f"{pair[0]}:{pair[1]}" not in lookup]
+        print(f"Checking {len(fresh)} missing assignments at Wowhead", flush=True)
+        for (kind, id), value in pool.map(lookup_wowhead, fresh):
+            lookup[f"{kind}:{id}"] = value
+        lookup_cache.write_text(json.dumps(lookup, indent=2) + "\n")
+        for kind, id in unresolved:
+            name, slug = lookup[f"{kind}:{id}"]
+            if slug:
+                record = records[kind, id]
+                record[0] = record[0] or name
+                record[2].append(slug)
+
+        names = {icon for record in records.values() for icon in record[2]} | set(enchants.values())
+        external = names - hosted - bundled - {""}
+        checks_path = cache / "wowhead-artwork.json"
+        checks = read_json(checks_path) if checks_path.exists() else {}
+        pending = sorted(name for name in external if name not in checks and not name.startswith("fdid_"))
+        print(f"Checking {len(pending)} additional image URLs", flush=True)
+        cdn = load_supplement(cache, checks_path.name, pending, check_jpeg, pool)
+        available = hosted | bundled | {name for name, valid in cdn.items() if valid}
+
+        missing_art = {
+            icon for _, _, icons in records.values() if not available.intersection(icons)
+            for icon in icons
+        }
+        missing_art.update(set(enchants.values()) - available)
+        tasks = sorted((name, file_ids[name]) for name in missing_art if name in file_ids)
+        print(f"Reading {len(tasks)} remaining client textures", flush=True)
+        decoded = dict(pool.map(bundle_client_icon, tasks))
+        bundled.update(name for name, ok in decoded.items() if ok)
+        available.update(bundled)
+
+    groups = {"item": defaultdict(list), "spell": defaultdict(list)}
+    stats = defaultdict(Counter)
+    missing_rows = []
+    used = set()
+    for (kind, id), (name, original, icons) in records.items():
+        scope = "database" if id in core[kind] else "tooltip only"
+        counts = stats[kind, scope]
+        counts["total"] += 1
+        resolved = next((candidate for candidate in icons if candidate in available), "")
+        if resolved:
+            used.add(resolved)
+            counts["available"] += 1
+            if resolved != original:
+                groups[kind][resolved].append(id)
+        else:
+            reason = "artwork unavailable" if icons else "no icon assignment"
+            counts[reason] += 1
+            missing_rows.append([kind, id, name or f"{kind.title()} {id}", scope, reason, "|".join(icons)])
+
+    for (id, _, name), icon in enchants.items():
+        counts = stats["enchant", "database"]
+        counts["total"] += 1
+        if icon in available:
+            counts["available"] += 1
+            used.add(icon)
+        else:
+            reason = "artwork unavailable" if icon else "no icon assignment"
+            counts[reason] += 1
+            missing_rows.append(["enchant", id, name, "database", reason, icon])
+
+    payload = {
+        "item": {slug: sorted(ids) for slug, ids in sorted(groups["item"].items())},
+        "spell": {slug: sorted(ids) for slug, ids in sorted(groups["spell"].items())},
+        "hosted": sorted((hosted & used) - bundled),
+    }
+    # Keep each icon and its IDs together so catalog revisions can be reviewed in git.
+    with OUTPUT.open("w") as output:
+        output.write("{\n")
+        for kind in ("item", "spell"):
+            output.write(f'  "{kind}": {{\n')
+            output.write(",\n".join(f"    {json.dumps(icon)}: {json.dumps(ids)}" for icon, ids in payload[kind].items()))
+            output.write("\n  },\n")
+        output.write('  "hosted": [\n')
+        output.write(",\n".join(f"    {json.dumps(icon)}" for icon in payload["hosted"]))
+        output.write("\n  ]\n}\n")
+
+    MISSING.parent.mkdir(exist_ok=True)
+    with MISSING.open("w", newline="") as output:
+        writer = csv.writer(output, lineterminator="\n")
+        writer.writerow(["kind", "id", "name", "scope", "reason", "icon_candidates"])
+        writer.writerows(sorted(missing_rows))
+
+    for row, counts in sorted(stats.items()):
+        print(*row, dict(counts))
+    print("Bundled source textures added:", sum(decoded.values()))
+    print("Known artwork destinations:", len(used), "slugs")
+
+
+if __name__ == "__main__":
+    main()
