@@ -95,6 +95,10 @@ func (c *Catalog) Icon(kind string, id int32) string {
 	return c.itemIcons[id].GetIcon()
 }
 
+func (c *Catalog) ItemQuality(id int32) int32 {
+	return int32(c.items[id].GetQuality())
+}
+
 func (c *Catalog) HostsIcon(icon string) bool {
 	_, found := slices.BinarySearch(c.hostedIcons, icon)
 	return found

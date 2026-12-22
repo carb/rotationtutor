@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141316">
+  <meta name="theme-color" content="#161719">
   <title>RotationTutor · WoW Forever</title>
   <link rel="stylesheet" href="/style.css">
   <script defer src="/app.js"></script>
@@ -16,43 +16,29 @@
   </header>
   <main class="shell">
     <form id="setup" class="setup" novalidate>
-      <div class="inputs">
-        <section class="panel" aria-labelledby="log-heading">
-          <h2 id="log-heading">Pull</h2>
-          <label class="drop" for="log">
-            <span aria-hidden="true">↑</span>
-            <strong id="filename">Choose combat log</strong>
-            <small>.txt or .gz</small>
-            <input type="file" id="log" accept=".txt,.log,.gz,text/plain,application/gzip">
-          </label>
-          <p id="logStatus" class="status" aria-live="polite"></p>
-          <div class="fields encounter-fields">
-            <label class="wide">Encounter <select id="encounter" disabled><option value="">Select</option></select></label>
-            <label>Character <select id="player" disabled><option value="">Select</option></select></label>
-            <label>Target <select id="target" disabled><option value="">Auto</option></select></label>
-          </div>
-        </section>
-
-        <section class="panel" aria-labelledby="character-heading">
-          <h2 id="character-heading">WoWSims</h2>
-          <div class="export-head">
-            <label for="export">Addon JSON</label>
-            <label class="file-button">Load JSON<input type="file" id="exportFile" aria-label="Load addon JSON" accept=".json,.txt,application/json,text/plain"></label>
-          </div>
-          <textarea id="export" rows="2" placeholder="Paste addon export" spellcheck="false"></textarea>
-          <div class="fields">
-            <label>Buffs
-              <select id="buffMode"><option value="observed">Observed</option><option value="export">WoWSims JSON</option></select>
+      <details id="inputs" class="panel inputs" open>
+        <summary>Inputs <span id="inputFile" class="muted"></span></summary>
+        <div class="input-grid">
+          <section aria-labelledby="log-heading">
+            <h2 id="log-heading">Combat log</h2>
+            <label class="drop" for="log">
+              <span aria-hidden="true">↑</span>
+              <strong id="filename">Choose combat log</strong>
+              <small>.txt or .gz</small>
+              <input type="file" id="log" accept=".txt,.log,.gz,text/plain,application/gzip">
             </label>
-            <label>Review focus
-              <select id="profile"><option value="dps">DPS impact</option></select>
-            </label>
-          </div>
-        </section>
-      </div>
-
-      <div class="panel controls">
-        <details>
+            <p id="logStatus" class="status" aria-live="polite"></p>
+          </section>
+          <section aria-labelledby="character-heading">
+            <h2 id="character-heading">WoWSims</h2>
+            <div class="export-head">
+              <label for="export">Addon JSON</label>
+              <label class="file-button">Load JSON<input type="file" id="exportFile" aria-label="Load addon JSON" accept=".json,.txt,application/json,text/plain"></label>
+            </div>
+            <textarea id="export" rows="2" placeholder="Paste addon export" spellcheck="false"></textarea>
+          </section>
+        </div>
+        <details class="sim-options">
           <summary>Sim options</summary>
           <div class="advanced-options">
             <div class="export-head">
@@ -61,6 +47,9 @@
             </div>
             <textarea id="settings" rows="2" placeholder="Paste full sim export" spellcheck="false"></textarea>
             <div class="advanced-fields">
+              <label>Buffs
+                <select id="buffMode"><option value="observed">Observed</option><option value="export">WoWSims JSON</option></select>
+              </label>
               <div>
                 <div class="poison-label"><label for="mainPoison">Main-hand poison</label><span id="mainPoisonTip"></span></div>
                 <select id="mainPoison"><option value="0">From settings</option><option value="8928">Instant Poison VI</option><option value="20844">Deadly Poison V</option></select>
@@ -78,11 +67,17 @@
             </div>
           </div>
         </details>
+      </details>
+
+      <div class="panel pull-toolbar">
+        <label class="encounter-field">Encounter <select id="encounter" disabled><option value="">Select</option></select></label>
+        <label>Character <select id="player" disabled><option value="">Select</option></select></label>
+        <label>Target <select id="target" disabled><option value="">Auto</option></select></label>
         <div class="form-actions">
-          <p id="runStatus" class="status" role="status"></p>
           <button type="button" id="cancel" class="quiet" hidden>Cancel</button>
-          <button type="submit" id="analyze" disabled>Analyze pull</button>
+          <button type="submit" id="analyze" aria-label="Analyze pull" disabled>Analyze pull <kbd id="analyzeKey" aria-hidden="true"></kbd></button>
         </div>
+        <p id="runStatus" class="status toolbar-status" role="status"></p>
       </div>
     </form>
 

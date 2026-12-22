@@ -230,6 +230,10 @@ func (h *Handler) analyze(w http.ResponseWriter, r *http.Request) {
 				writeError(w, err)
 				return
 			}
+			for i := range report.Equipment {
+				item := &report.Equipment[i]
+				item.Quality = h.catalog.ItemQuality(item.ItemID)
+			}
 			writeJSON(w, http.StatusOK, report)
 			return
 		default:

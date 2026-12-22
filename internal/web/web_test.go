@@ -21,10 +21,12 @@ import (
 )
 
 type fakeSimulator struct {
+	calls int
 	input tutor.Input
 }
 
 func (s *fakeSimulator) Compare(_ context.Context, input tutor.Input) (tutor.Model, error) {
+	s.calls++
 	s.input = input
 	return tutor.Model{
 		Baseline: tutor.Comparison{DPS: 1000, Iterations: 100, Actions: []tutor.Sample{{Name: "Death Mark", Casts: 5, DPS: 150, Uptime: 25}}},
@@ -92,6 +94,15 @@ func TestHTTPWorkflowWithFx(t *testing.T) {
 	if len(metrics) != 2 || metrics[0].Label != "Casts" || metrics[0].Value != 1 ||
 		metrics[0].Reference == nil || *metrics[0].Reference != 5 || metrics[1].Unit != "%" {
 		t.Fatalf("unexpected Death Mark measurements %#v", metrics)
+	}
+
+	if engine.calls != 1 || len(report.Practice) != 4 || report.Practice[0].Profile.ID != tutor.DefaultProfile {
+		t.Fatalf("expected all four profiles from one simulation, got %d profiles and %d simulations", len(report.Practice), engine.calls)
+	}
+	for _, view := range report.Practice {
+		if view.Profile.ID == "execution" && (len(view.Findings) == 0 || view.Findings[0].Title != "Death") {
+			t.Fatalf("execution profile missing death finding %#v", view)
+		}
 	}
 
 	execution := submit(t, handler, log, fixture(t, "rogue.json"), nil, "observed", "execution")

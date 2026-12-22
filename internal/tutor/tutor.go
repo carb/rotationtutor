@@ -196,11 +196,18 @@ type Action struct {
 }
 
 type Equipment struct {
-	ItemID int32  `json:"itemId"`
-	Name   string `json:"name"`
+	ItemID  int32  `json:"itemId"`
+	Quality int32  `json:"quality,omitempty"`
+	Name    string `json:"name"`
+}
+
+type PracticeView struct {
+	Profile  Profile   `json:"profile"`
+	Findings []Finding `json:"findings"`
 }
 
 type Report struct {
+	Practice     []PracticeView      `json:"practice"`
 	Equipment    []Equipment         `json:"equipment"`
 	Profile      Profile             `json:"profile"`
 	Encounter    combatlog.Encounter `json:"encounter"`
@@ -282,7 +289,14 @@ func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings [
 		aura.Modeled = model.Buffs[AuraKey(*aura)]
 	}
 	report.Actions = buildActions(input, model.Baseline, actualNames)
-	report.Findings = analyzer.Analyze(Review{Pull: pull, Target: target, Actions: report.Actions, Auras: report.Auras, Baseline: model.Baseline, Without: model.Without})
+	review := Review{Pull: pull, Target: target, Actions: report.Actions, Auras: report.Auras, Baseline: model.Baseline, Without: model.Without}
+	for _, option := range s.profiles {
+		findings := s.analyzers[option.ID].Analyze(review)
+		report.Practice = append(report.Practice, PracticeView{Profile: option, Findings: findings})
+		if option.ID == profile {
+			report.Findings = findings
+		}
+	}
 	return report, nil
 }
 

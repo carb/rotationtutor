@@ -11,7 +11,7 @@ const player = byID("player");
 const target = byID("target");
 const analyze = byID("analyze");
 const cancel = byID("cancel");
-const profile = byID("profile");
+const inputs = byID("inputs");
 const tooltip = byID("tooltip");
 const textNumber = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const wholeNumber = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
@@ -20,6 +20,31 @@ let logFile = null;
 let encounters = [];
 let readRequest = null;
 let analysisRequest = null;
+let inputRevision = 0;
+let reportRevision = -1;
+let activeView = preference("view", "practice");
+
+function preference(key, fallback) {
+  try { return localStorage.getItem("rotationtutor." + key) ?? fallback; }
+  catch { return fallback; }
+}
+
+function savePreference(key, value) {
+  try { localStorage.setItem("rotationtutor." + key, value); }
+  catch { /* Storage is optional. */ }
+}
+
+function inputsChanged() {
+  inputRevision++;
+  if (!report.hidden && !analysisRequest && inputRevision !== reportRevision) setStatus(runStatus, "Inputs changed");
+}
+
+byID("analyzeKey").textContent = /Mac/.test(navigator.platform) ? "⌘↵" : "Ctrl+↵";
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || event.repeat || event.isComposing || analyze.disabled) return;
+  event.preventDefault();
+  form.requestSubmit(analyze);
+});
 
 function setStatus(node, text, error = false) {
   node.textContent = text;
@@ -37,6 +62,7 @@ function addOption(select, label, value) {
 
 function chooseEncounter() {
   const previous = player.value;
+  const previousTarget = target.value;
   player.replaceChildren();
   target.replaceChildren();
   addOption(target, "Auto (damage)", "");
@@ -45,6 +71,7 @@ function chooseEncounter() {
     for (const unit of pull.players) addOption(player, unit.name, unit.guid);
     for (const unit of pull.targets) addOption(target, unit.name, unit.guid);
     if (pull.players.some((unit) => unit.guid === previous)) player.value = previous;
+    if (pull.targets.some((unit) => unit.guid === previousTarget)) target.value = previousTarget;
     const addonName = exportedName();
     if (addonName && !previous) {
       const match = pull.players.find((unit) => unit.name === addonName);
@@ -76,13 +103,16 @@ async function readLog(file) {
   readRequest?.abort();
   analysisRequest?.abort();
   logFile = file;
+  inputsChanged();
+  hideTooltip();
   encounters = [];
   report.hidden = true;
   encounter.replaceChildren();
   encounter.disabled = true;
   addOption(encounter, "Load a log first", "");
   chooseEncounter();
-  byID("filename").textContent = file?.name ?? "Choose a combat log";
+  byID("filename").textContent = file?.name ?? "Choose combat log";
+  byID("inputFile").textContent = file?.name ?? "";
   if (!file) return;
   const controller = new AbortController();
   readRequest = controller;
@@ -124,6 +154,9 @@ drop.addEventListener("drop", (event) => {
   readLog(event.dataTransfer.files[0]);
 });
 encounter.addEventListener("change", chooseEncounter);
+for (const id of ["encounter", "player", "target", "buffMode", "iterations", "slice", "mainPoison", "offPoison"]) {
+  byID(id).addEventListener("change", inputsChanged);
+}
 cancel.addEventListener("click", () => analysisRequest?.abort());
 
 for (const [fileID, textID] of [["exportFile", "export"], ["settingsFile", "settings"]]) {
@@ -147,6 +180,7 @@ for (const key of ["export", "settings"]) {
     const name = exportedName();
     const match = Array.from(player.options).find((option) => option.text === name);
     if (match) player.value = match.value;
+    inputsChanged();
   });
 }
 
@@ -157,12 +191,14 @@ form.addEventListener("submit", async (event) => {
   const settings = byID("settings").value.trim();
   if (!character && !settings) {
     setStatus(runStatus, "Add a character export or full WoWSims JSON.", true);
+    inputs.open = true;
     byID("export").focus();
     return;
   }
   const controller = new AbortController();
   analysisRequest = controller;
-  report.hidden = true;
+  const revision = inputRevision;
+  hideTooltip();
   enableAnalysis();
   setStatus(runStatus, "Simulating…");
   const data = new FormData();
@@ -171,7 +207,7 @@ form.addEventListener("submit", async (event) => {
     player: player.value,
     target: target.value,
     buffMode: byID("buffMode").value,
-    profile: profile.value,
+
     iterations: Number(byID("iterations").value),
     slice: byID("slice").value,
     mainPoison: Number(byID("mainPoison").value),
@@ -184,8 +220,14 @@ form.addEventListener("submit", async (event) => {
     const result = await request("/api/analyze", data, controller.signal);
     if (controller.signal.aborted) return;
     render(result);
-    setStatus(runStatus, "");
-    report.focus();
+    reportRevision = revision;
+    if (revision === inputRevision) {
+      inputs.open = false;
+      setStatus(runStatus, "");
+      report.focus();
+    } else {
+      setStatus(runStatus, "Inputs changed");
+    }
   } catch (error) {
     setStatus(runStatus, error.name === "AbortError" ? "Analysis canceled." : error.message, error.name !== "AbortError");
   } finally {
@@ -219,32 +261,133 @@ function metric(label, value, note, style = "") {
   return box;
 }
 
-function details(label, ...children) {
-  const box = el("details", undefined, "report-detail");
-  box.append(el("summary", label), ...children);
-  return box;
-}
+function dataTable(label, columns, records, defaultSort, style) {
+  const section = el("div");
+  const search = el("input", undefined, "table-search");
+  search.type = "search";
+  search.placeholder = `Filter ${label.toLowerCase()}`;
+  search.setAttribute("aria-label", search.placeholder);
+  const count = el("output", "", "muted");
+  count.setAttribute("aria-live", "polite");
+  const toolbar = el("div", undefined, "table-tools");
+  toolbar.append(search, count);
 
-function table(columns, rows, style) {
   const box = el("div", undefined, "table-scroll");
   const grid = el("table", undefined, style);
+  grid.setAttribute("aria-label", label);
   const head = grid.createTHead().insertRow();
-  for (const name of columns) {
-    const cell = el("th", name);
-    cell.scope = "col";
-    head.append(cell);
-  }
   const body = grid.createTBody();
-  for (const row of rows) {
-    const tr = body.insertRow();
-    for (const value of row) {
-      const cell = tr.insertCell();
-      if (value instanceof Node) cell.append(value);
-      else cell.textContent = value;
+  let sort = defaultSort;
+  let ascending = false;
+  const headers = columns.map((column, index) => {
+    const cell = el("th");
+    cell.scope = "col";
+    const title = el("button", column.label, "sort-button");
+    title.type = "button";
+    const mark = el("span", "", "sort-indicator");
+    mark.setAttribute("aria-hidden", "true");
+    title.append(mark);
+    title.addEventListener("click", () => {
+      ascending = sort === index ? !ascending : !column.number;
+      sort = index;
+      paint();
+    });
+    cell.append(title);
+    head.append(cell);
+    return { cell, mark };
+  });
+
+  function paint() {
+    for (const [index, {cell, mark}] of headers.entries()) {
+      if (sort === index) cell.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+      else cell.removeAttribute("aria-sort");
+      mark.textContent = sort === index ? (ascending ? "↑" : "↓") : "";
+    }
+    const query = search.value.trim().toLocaleLowerCase();
+    const column = columns[sort];
+    const filtered = records.filter((item) => item.name.toLocaleLowerCase().includes(query));
+    filtered.sort((a,b) => {
+      const x = column.value(a);
+      const y = column.value(b);
+      if (x == null) return y == null ? 0 : 1;
+      if (y == null) return -1;
+      const order = column.number ? x - y : String(x).localeCompare(String(y));
+      return (ascending ? order : -order) || a.name.localeCompare(b.name);
+    });
+    count.textContent = query ? `${filtered.length} / ${records.length}` : `${records.length}`;
+    body.replaceChildren();
+    for (const item of filtered) {
+      const row = body.insertRow();
+      for (const column of columns) {
+        const cell = row.insertCell();
+        const value = column.display ? column.display(item) : column.value(item);
+        if (value instanceof Node) cell.append(value);
+        else cell.textContent = value ?? "—";
+      }
+    }
+    if (!filtered.length) {
+      const cell = body.insertRow().insertCell();
+      cell.colSpan = columns.length;
+      cell.textContent = "No matches";
+      cell.className = "muted";
     }
   }
+
+  search.addEventListener("input", paint);
+  paint();
   box.append(grid);
-  return box;
+  section.append(toolbar, box);
+  return section;
+}
+
+function reportTabs(views) {
+  const group = el("div");
+  const list = el("div", undefined, "report-tabs");
+  list.setAttribute("role", "tablist");
+  list.setAttribute("aria-label", "Report views");
+  const tabs = views.map(([key, label, content]) => {
+    const tab = el("button", label, "report-tab");
+    tab.type = "button";
+    tab.id = `tab-${key}`;
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", `view-${key}`);
+
+    const panel = el("section", undefined, "report-view");
+    panel.id = `view-${key}`;
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tab.id);
+    panel.tabIndex = 0;
+    panel.append(content);
+    list.append(tab);
+    return {key, tab, panel};
+  });
+
+  function activate(index, focus = false) {
+    for (const [i, {tab, panel}] of tabs.entries()) {
+      const selected = index === i;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      panel.hidden = !selected;
+    }
+    activeView = tabs[index].key;
+    savePreference("view", activeView);
+    hideTooltip();
+    if (focus) tabs[index].tab.focus();
+  }
+
+  for (const [index, {tab}] of tabs.entries()) {
+    tab.addEventListener("click", () => activate(index));
+    tab.addEventListener("keydown", (event) => {
+      const movement = { ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
+      if (!Object.hasOwn(movement, event.key)) return;
+      event.preventDefault();
+      activate(movement[event.key], true);
+    });
+  }
+  group.append(list, ...tabs.map(({panel}) => panel));
+  activate(Math.max(0, tabs.findIndex(({key}) => key === activeView)));
+  return group;
 }
 
 function finding(entry) {
@@ -292,46 +435,67 @@ function render(result) {
     metric("DPS delta", signed, "", difference >= 0 ? "positive" : "negative"),
   );
 
-  const columns = el("div", undefined, "report-columns");
-  const practice = el("section", undefined, "panel practice");
-  const practiceHead = el("div", undefined, "practice-head");
-  practiceHead.append(el("h2", "Practice"), el("span", result.profile.label, "muted"));
-  practice.append(practiceHead);
-  const findings = result.findings ?? [];
-  if (findings.length) {
-    const rows = el("ul", undefined, "findings");
-    rows.append(...findings.map(finding));
-    practice.append(rows);
-  } else {
-    practice.append(el("p", "No findings", "muted"));
+  const practice = el("div");
+  const profile = el("select");
+  profile.id = "profile";
+  profile.setAttribute("aria-label", "Review focus");
+  const profileLabel = el("label", "Focus");
+  profileLabel.htmlFor = profile.id;
+  const profileBar = el("div", undefined, "practice-head");
+  profileBar.append(profileLabel, profile);
+  const findings = el("ul", undefined, "findings");
+  const empty = el("p", "No findings", "muted");
+  const allPractice = result.practice;
+  for (const view of allPractice) addOption(profile, view.profile.label, view.profile.id);
+  const preferred = preference("profile", result.profile.id);
+  if (allPractice.some((view) => view.profile.id === preferred)) profile.value = preferred;
+  function showPractice() {
+    const selected = allPractice.find((view) => view.profile.id === profile.value);
+    const rows = selected?.findings ?? [];
+    hideTooltip();
+    findings.replaceChildren(...rows.map(finding));
+    findings.hidden = !rows.length;
+    empty.hidden = Boolean(rows.length);
   }
-
-  const context = el("section", undefined, "panel context");
-  context.append(el("h2", "Sim gear"));
-  const gear = el("div", undefined, "gear");
-  for (const item of result.equipment ?? []) gear.append(entity(item.name, item, true));
-  context.append(gear);
-  columns.append(practice, context);
+  profile.addEventListener("change", () => {
+    savePreference("profile", profile.value);
+    showPractice();
+  });
+  practice.append(profileBar, findings, empty);
+  showPractice();
 
   const actions = result.actions ?? [];
   const auras = result.auras ?? [];
-  const actionRows = actions.map((action) => [
-    entity(action.name, action.entity),
-    textNumber.format(action.dps),
-    textNumber.format(action.benchmark),
-    action.tracked ? (action.casts?.length || 0) : "Unmapped",
-    textNumber.format(action.simCasts),
-    times(action.casts) || "—",
+  const actionTable = dataTable("Actions", [
+    {label: "Action", value: (a) => a.name, display: (a) => entity(a.name, a.entity)},
+    {label: "Log DPS", number: true, value: (a) => a.dps, display: (a) => textNumber.format(a.dps)},
+    {label: "Sim DPS", number: true, value: (a) => a.benchmark, display: (a) => textNumber.format(a.benchmark)},
+    {label: "Log casts", number: true, value: (a) => a.tracked ? (a.casts?.length ?? 0) : null,
+      display: (a) => a.tracked ? (a.casts?.length ?? 0) : "Unmapped"},
+    {label: "Sim casts", number: true, value: (a) => a.simCasts, display: (a) => textNumber.format(a.simCasts)},
+    {label: "Cast times", number: true, value: (a) => a.casts?.[0], display: (a) => times(a.casts) || "—"},
+  ], actions, 1, "actions-table");
+  const auraTable = dataTable("Auras", [
+    {label: "Aura", value: (a) => a.name, display: (a) => entity(a.name, {spellId: a.id})},
+    {label: "Scope", value: (a) => a.side},
+    {label: "Uptime", number: true, value: (a) => a.coverage, display: (a) => `${textNumber.format(a.coverage * 100)}%`},
+    {label: "Sim input", value: (a) => a.modeled},
+  ], auras, 2, "auras-table");
+
+  const gear = el("div", undefined, "gear");
+  const gearStrip = el("section", undefined, "gear-strip");
+  const gearHeading = el("h3", "Sim gear");
+  gearHeading.id = "gear-title";
+  gearStrip.setAttribute("aria-labelledby", gearHeading.id);
+  gearStrip.append(gearHeading, gear);
+  for (const item of result.equipment ?? []) gear.append(entity(item.name, item, true));
+  const workspace = reportTabs([
+    ["practice", "Practice", practice],
+    ["actions", "Actions", actionTable],
+    ["auras", "Auras", auraTable],
   ]);
-  const auraRows = auras.map((aura) => [
-    entity(aura.name, { spellId: aura.id }), aura.side,
-    `${textNumber.format(aura.coverage * 100)}%`, aura.modeled || "—",
-  ]);
-  report.replaceChildren(
-    heading, metrics, columns,
-    details(`Actions (${actions.length})`, table(["Action", "Log DPS", "Sim DPS", "Log casts", "Sim casts", "Cast times"], actionRows, "actions-table")),
-    details(`Auras (${auras.length})`, table(["Aura", "Scope", "Uptime", "Sim input"], auraRows)),
-  );
+
+  report.replaceChildren(heading, metrics, gearStrip, workspace);
   report.hidden = false;
 }
 
@@ -345,6 +509,7 @@ function entity(name, ids, iconOnly = false) {
   const trigger = el("button", undefined, `entity${iconOnly ? " icon-only" : ""}`);
   trigger.type = "button";
   if (iconOnly) trigger.setAttribute("aria-label", name);
+  if (ids.quality) trigger.dataset.quality = ids.quality;
   const icon = el("img");
   const iconPath = `/api/artwork/${kind}/${id}`;
   icon.addEventListener("error", () => { icon.src = `${iconPath}?fallback`; }, { once: true });
@@ -409,15 +574,3 @@ for (const key of ["mainPoison", "offPoison"]) {
     byID(key + "Tip").replaceChildren(...(id ? [entity(select.selectedOptions[0].text, {itemId: id}, true)] : []));
   });
 }
-
-const profileKey = "rotationtutor.profile";
-profile.addEventListener("change", () => {
-  try { localStorage.setItem(profileKey, profile.value); } catch { /* storage is optional */ }
-});
-fetch("/api/profiles").then((response) => response.ok ? response.json() : []).then((profiles) => {
-  if (!profiles.length) return;
-  let selected = profile.value;
-  try { selected = localStorage.getItem(profileKey) || selected; } catch { /* storage is optional */ }
-  profile.replaceChildren(...profiles.map((entry) => new Option(entry.label, entry.id)));
-  if (profiles.some((entry) => entry.id === selected)) profile.value = selected;
-}).catch(() => {});
