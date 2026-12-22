@@ -171,11 +171,11 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		{"/api/tooltip/spell/1325758", "Death Mark", 200},
 		{"/api/tooltip/item/8928", "Instant Poison VI", 200},
 		{"/api/tooltip/item/11815", "Hand of Justice", 200},
-		{"/api/icon/spell/1325758", "/icons/ability_creature_cursed_02.jpg", 307},
-		{"/api/icon/item/226829", "https://wow.zamimg.com/images/wow/icons/medium/inv_helmet_41.jpg", 307},
-		{"/api/icon/item/226829?fallback", "/icons/slots/head.jpg", 307},
-		{"/api/icon/item/252483", "/icons/slots/chest.jpg", 307},
-		{"/api/icon/spell/2147483647", "/icons/inv_misc_questionmark.jpg", 307},
+		{"/api/artwork/spell/1325758", "/icons/ability_creature_cursed_02.jpg", 307},
+		{"/api/artwork/item/226829", "https://wow.zamimg.com/images/wow/icons/medium/inv_helmet_41.jpg", 307},
+		{"/api/artwork/item/226829?fallback", "/icons/slots/head.jpg", 307},
+		{"/api/artwork/item/252483", "/icons/slots/chest.jpg", 307},
+		{"/api/artwork/spell/2147483647", "/icons/inv_misc_questionmark.jpg", 307},
 	} {
 		response := httptest.NewRecorder()
 		handler.Routes().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8765"+check.path, nil))

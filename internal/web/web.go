@@ -58,7 +58,7 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("GET /api/profiles", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, h.tutor.Profiles())
 	})
-	mux.HandleFunc("GET /api/icon/{kind}/{id}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/artwork/{kind}/{id}", func(w http.ResponseWriter, r *http.Request) {
 		kind, id, ok := readEntity(r)
 		if !ok {
 			http.NotFound(w, r)
@@ -74,7 +74,7 @@ func (h *Handler) Routes() http.Handler {
 				location = iconCDN + "/images/wow/icons/medium/" + icon + ".jpg"
 			}
 		}
-		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Header().Set("Cache-Control", "no-cache")
 		http.Redirect(w, r, location, http.StatusTemporaryRedirect)
 	})
 	mux.HandleFunc("GET /api/tooltip/{kind}/{id}", func(w http.ResponseWriter, r *http.Request) {
