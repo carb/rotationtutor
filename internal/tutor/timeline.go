@@ -29,6 +29,8 @@ type TimelineTrack struct {
 }
 
 type Replay struct {
+	Spread       float64        `json:"spread"`
+	Mismatch     bool           `json:"mismatch,omitempty"`
 	Schedule     []TimelineCast `json:"schedule"`
 	DPS          float64        `json:"dps"`
 	Iterations   int            `json:"iterations"`

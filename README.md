@@ -26,11 +26,17 @@ Save this JSON at `~/.config/rotationtutor/wcl.json` with owner-only permissions
 {"client_id":"YOUR_CLIENT_ID","client_secret":"YOUR_CLIENT_SECRET"}
 ```
 
-Paste a Forever report URL with a numbered fight into **Warcraft Logs fight URL** and click **Import**. The server requests that fight and its events from Warcraft Logs. A Rogue selected in the link is preselected. Check the imported gear and talents, select the race, and click **Analyze pull**. For missing or incompatible builds, load a matching WoWSims JSON export. The server reads credentials on each import and retains the last four imports in memory for reanalysis. Private reports require separate user authorization and are unsupported.
+Paste a Forever report URL with a numbered fight into **Warcraft Logs fight URL** and click **Import**. The server requests that fight and its events from Warcraft Logs. A Rogue selected in the link is preselected. Check the imported gear, talents and race (prefilled for recognized racial casts), and click **Analyze pull**. For missing or incompatible builds, load a matching WoWSims JSON export. The server reads credentials on each import and retains the last four imports in memory for reanalysis. Private reports require separate user authorization and are unsupported.
 
 ## Benchmark settings
 
-For boss stats, consumables, or a custom rotation, load the full **Export → JSON** output from the WoWSims Forever Rogue simulator under **Sim options**. If you also provide the addon export, it supplies current gear and talents. Set the benchmark to **Observed** for supported raid auras logged for at least 90% of the pull, or **WoWSims JSON** for the buffs in your full export.
+For boss stats, consumables, or a custom rotation, load the full **Export → JSON** output from the WoWSims Forever Rogue simulator under **Sim options**. If you also provide the addon export, it supplies current gear and talents. Select a buff source under **Sim options**.
+
+- **Observed** uses sustained aura evidence (90% coverage, 80% for Gift of Arthas), casts and damage procs. Windfury and Chili damage enable their effects for the simulation. Poison ranks come from damage. Hand assignment uses poison applications near hand-specific hits, with Deadly on the main hand as the fallback for an ambiguous Deadly and Instant pair. Explicit hand selections take priority.
+- **Raid estimate** is the Warcraft Logs default. It adds plausible buffs when both the provider class appears in the fight and the ability appears in report-wide metadata. This cannot establish which player received a buff or its uptime. The shared attack power food aura is treated as 40 AP. **Auras** lists inferred inputs separately from measured uptime. Gear procs roll independently in WoWSims.
+- **WoWSims JSON** keeps the full export's buff configuration. Set the encounter in that export for custom boss stats. The default encounter recognizes Chillhowl (NPC 259867) as a Beast.
+
+The benchmark counts runs reaching the logged DPS. The replay separately attempts logged casts with fresh random rolls. Warcraft Logs plans and estimated practice gains pause when logged DPS is more than three replay standard deviations from the replay mean. This is a diagnostic threshold. Passing it cannot establish that all inputs match.
 
 The benchmark uses one continuously available target and the recorded pull duration. Movement, target swaps, deaths, and incomplete aura history affect the comparison. DPS impact estimates use one simulation per disabled ability and can overlap.
 

@@ -64,15 +64,15 @@
             <textarea id="settings" rows="2" placeholder="Paste full sim export" spellcheck="false"></textarea>
             <div class="advanced-fields">
               <label>Buffs
-                <select id="buffMode"><option value="observed">Observed</option><option value="export">WoWSims JSON</option></select>
+                <select id="buffMode"><option value="raid" hidden>Raid estimate</option><option value="observed" selected>Observed</option><option value="export">WoWSims JSON</option></select>
               </label>
               <div>
                 <div class="poison-label"><label for="mainPoison">Main-hand poison</label><span id="mainPoisonTip"></span></div>
-                <select id="mainPoison"><option value="0">From settings</option><option value="8928">Instant Poison VI</option><option value="20844">Deadly Poison V</option></select>
+                <select id="mainPoison"><option value="0">Auto</option><option value="8985">Deadly Poison IV</option><option value="8928">Instant Poison VI</option><option value="20844">Deadly Poison V</option></select>
               </div>
               <div>
                 <div class="poison-label"><label for="offPoison">Off-hand poison</label><span id="offPoisonTip"></span></div>
-                <select id="offPoison"><option value="0">From settings</option><option value="8928">Instant Poison VI</option><option value="20844">Deadly Poison V</option></select>
+                <select id="offPoison"><option value="0">Auto</option><option value="8985">Deadly Poison IV</option><option value="8928">Instant Poison VI</option><option value="20844">Deadly Poison V</option></select>
               </div>
               <label>Slice and Dice
                 <select id="slice"><option value="auto">From build</option><option value="on">Use in preset</option><option value="off">Skip in preset</option></select>

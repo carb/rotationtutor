@@ -71,6 +71,9 @@ function timelineView(result) {
     };
     choose.addEventListener("change", redraw);
     redraw();
+  } else if (replay?.mismatch) {
+    adjusted.append(heading("Plans paused", `Replay ${dps(replay.dps)} · SD ${textNumber.format(replay.spread)}`));
+    diagram.append(lane({...raid, casts: replay.casts, damage: []}));
   } else {
     adjusted.append(heading("Adjusted", replay ? "No clear gain" : "Replay unavailable"));
   }

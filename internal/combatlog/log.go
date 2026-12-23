@@ -16,8 +16,9 @@ import (
 )
 
 type Unit struct {
-	GUID string `json:"guid"`
-	Name string `json:"name"`
+	NPCID int32  `json:"npcId,omitempty"`
+	GUID  string `json:"guid"`
+	Name  string `json:"name"`
 }
 
 type Encounter struct {
@@ -51,6 +52,8 @@ type Event struct {
 }
 
 type Pull struct {
+	FromReport bool
+	RaidHints  []int32
 	Encounter
 	Events   []Event
 	Dropped  int
@@ -251,10 +254,10 @@ func scan(ctx context.Context, input io.Reader, chosen int, player string, recei
 			}
 			if amountRow(event) || event == "SPELL_CAST_SUCCESS" || event == "SWING_MISSED" {
 				if strings.HasPrefix(row[1], "Player-") && row[2] != "" {
-					players[row[1]] = Unit{row[1], row[2]}
+					players[row[1]] = Unit{GUID: row[1], Name: row[2]}
 				}
 				if IsEnemy(row[5]) && row[6] != "" && amountRow(event) {
-					targets[row[5]] = Unit{row[5], row[6]}
+					targets[row[5]] = Unit{GUID: row[5], Name: row[6]}
 				}
 			}
 			if chosen == 0 {

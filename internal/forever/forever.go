@@ -68,7 +68,7 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 			return model, errors.New("the WoWSims buffs option needs a full WoWSims JSON export")
 		}
 	} else {
-		model.Buffs = setObservedBuffs(request, input.Auras)
+		configureObserved(request, input, &model)
 	}
 	request.SimOptions.SaveAllValues = true
 	model.Baseline, err = run(ctx, request, false)
@@ -77,12 +77,18 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 		return model, err
 	}
 	model.Replay = replay(ctx, request, input, model.Baseline)
+	if request.Encounter.Targets[0].MobType == pb.MobType_MobTypeBeast {
+		model.Inputs = append(model.Inputs, tutor.SimInput{Name: input.Target.Name, Source: "Beast"})
+	}
 	model.Without = map[string]float64{}
 	player := request.Raid.Parties[0].Players[0]
 	for _, item := range core.ProtoToEquipment(player.Equipment) {
 		if item.ID > 0 {
 			model.Equipment = append(model.Equipment, tutor.Equipment{ItemID: item.ID, Name: item.Name})
 		}
+	}
+	if input.FromReport && (model.Replay == nil || model.Replay.Mismatch) {
+		return model, ctx.Err()
 	}
 	for _, spell := range []tutor.Spell{tutor.DeathMark, tutor.Slice, tutor.Rupture, tutor.Garrote, tutor.BloodFury, tutor.Vanish, tutor.Prep} {
 		casts, uptime := uses(model.Baseline, spell.Name)
@@ -220,6 +226,10 @@ func makeRequest(input tutor.Input) (*pb.RaidSimRequest, error) {
 	if encounter == nil {
 		target := core.FreshDefaultTargetConfig()
 		target.Name = input.Target.Name
+		// https://www.wowhead.com/forever/npc=259867/chillhowl
+		if input.Target.NPCID == 259867 {
+			target.MobType = pb.MobType_MobTypeBeast
+		}
 		target.TankIndex = -1
 		target.MinBaseDamage = 0
 		target.SwingSpeed = 0
@@ -548,6 +558,13 @@ func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.C
 	// Replay the seed closest to the benchmark mean. The maximum depends
 	// heavily on crit luck and the number of requested iterations.
 	if values := dps.GetAllValues(); len(values) > 0 && !capture {
+		comparison.Values = values
+		comparison.Procs = map[int32]bool{}
+		for _, aura := range unit.Auras {
+			if id := aura.Id.GetSpellId(); id > 0 && aura.UptimeSecondsAvg > 0 {
+				comparison.Procs[id] = true
+			}
+		}
 		nearest := 0
 		for i, value := range values {
 			if math.Abs(value-dps.Avg) < math.Abs(values[nearest]-dps.Avg) {

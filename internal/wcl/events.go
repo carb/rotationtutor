@@ -22,6 +22,7 @@ type report struct {
 	}
 	MasterData struct {
 		Actors []struct {
+			GameID              int32
 			ID                  int
 			Name, Type, SubType string
 		}
@@ -63,6 +64,8 @@ type Item struct {
 	Enchant   int `json:"enchant,omitempty"`
 }
 type Import struct {
+	Races     map[string]string   `json:"races"`
+	RaidHints []int32             `json:"-"`
 	Talents   map[string]string   `json:"talents"`
 	Encounter combatlog.Encounter `json:"encounter"`
 	Player    string              `json:"player"`
@@ -76,6 +79,7 @@ type builder struct {
 	start   float64
 	rogues  map[int]bool
 	enemies map[int]string
+	npcIDs  map[int]int32
 	targets map[string]bool
 	spells  map[int32]string
 }
@@ -84,9 +88,9 @@ func playerID(id int) string { return "Player-WCL-" + strconv.Itoa(id) }
 
 func newBuilder(data *report, link selection) (*builder, error) {
 	f := data.Fights[0]
-	result := &Import{Code: link.code, Talents: map[string]string{}, Gear: make(map[string][]Item)}
+	result := &Import{Races: map[string]string{}, Code: link.code, Talents: map[string]string{}, Gear: make(map[string][]Item)}
 	result.Encounter = combatlog.Encounter{Index: f.ID, Name: f.Name, Seconds: (f.EndTime - f.StartTime) / 1000, Kill: f.Kill, Targets: []combatlog.Unit{}}
-	b := &builder{result: result, start: f.StartTime, rogues: map[int]bool{}, enemies: map[int]string{}, targets: map[string]bool{}, spells: map[int32]string{}}
+	b := &builder{result: result, start: f.StartTime, rogues: map[int]bool{}, enemies: map[int]string{}, npcIDs: map[int]int32{}, targets: map[string]bool{}, spells: map[int32]string{}}
 	friends := map[int]bool{}
 	for _, id := range f.FriendlyPlayers {
 		friends[id] = true
@@ -94,9 +98,14 @@ func newBuilder(data *report, link selection) (*builder, error) {
 	for _, a := range f.EnemyNPCs {
 		b.enemies[a.ID] = fmt.Sprintf("NPC %d", a.ID)
 	}
+	classes := map[string]bool{}
 	for _, a := range data.MasterData.Actors {
+		if friends[a.ID] && a.Type == "Player" {
+			classes[a.SubType] = true
+		}
 		if _, ok := b.enemies[a.ID]; ok {
 			b.enemies[a.ID] = a.Name
+			b.npcIDs[a.ID] = a.GameID
 		}
 		if !friends[a.ID] || !strings.EqualFold(a.Type, "Player") || !strings.EqualFold(a.SubType, "Rogue") {
 			continue
@@ -112,6 +121,18 @@ func newBuilder(data *report, link selection) (*builder, error) {
 	}
 	for _, a := range data.MasterData.Abilities {
 		b.spells[a.GameID] = a.Name
+	}
+	// Master data spans the report. These are candidates, never uptime evidence.
+	for _, candidate := range []struct {
+		class string
+		id    int32
+	}{
+		{"Warrior", 11551}, {"Hunter", 20906}, {"Druid", 24932}, {"Druid", 21850},
+		{"Paladin", 20217}, {"Paladin", 19838}, {"Shaman", 10442}, {"Shaman", 10627},
+	} {
+		if classes[candidate.class] && b.spells[candidate.id] != "" {
+			result.RaidHints = append(result.RaidHints, candidate.id)
+		}
 	}
 	return b, nil
 }
@@ -168,6 +189,17 @@ func (b *builder) add(e event) {
 			return
 		}
 		event.Kind = "SPELL_CAST_SUCCESS"
+		// Class-specific active racials in Forever sim/core/racials.go.
+		switch id {
+		case 1259812:
+			b.result.Races[event.Source] = "Gnome"
+		case 20572:
+			b.result.Races[event.Source] = "Orc"
+		case 20554:
+			b.result.Races[event.Source] = "Troll"
+		case 20594:
+			b.result.Races[event.Source] = "Dwarf"
+		}
 		for _, r := range e.ClassResources {
 			if r.Max <= 0 || r.Amount < 0 || r.Amount > r.Max {
 				continue
@@ -194,7 +226,7 @@ func (b *builder) add(e event) {
 			if e.TargetInstance > 1 {
 				enemy += fmt.Sprintf(" #%d", e.TargetInstance)
 			}
-			b.result.Encounter.Targets = append(b.result.Encounter.Targets, combatlog.Unit{GUID: event.Target, Name: enemy})
+			b.result.Encounter.Targets = append(b.result.Encounter.Targets, combatlog.Unit{GUID: event.Target, Name: enemy, NPCID: b.npcIDs[e.TargetID]})
 		}
 		event.Amount = max(0, e.Amount)
 		event.Kind = "SPELL_DAMAGE"

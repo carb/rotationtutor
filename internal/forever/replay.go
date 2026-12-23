@@ -131,6 +131,20 @@ func replay(ctx context.Context, req *pb.RaidSimRequest, input tutor.Input, benc
 	request := proto.CloneOf(req)
 	rotation := request.Raid.Parties[0].Players[0].Rotation
 	rotation.Type = pb.APLRotation_TypeAPL
+	// The preset spends Premeditation before pull even when it was logged
+	// in combat. Reconstruct Stealth for an observed Garrote opener.
+	if input.FromReport {
+		for _, v := range rotation.ValueVariables {
+			if v.Name == "Start In Stealth" && v.Value.GetConst() != nil && slices.ContainsFunc(input.Raid.Casts, func(c tutor.TimelineCast) bool { return c.At < 3 && tutor.Garrote.Matches(c.Entity.SpellID, c.Name) }) {
+				v.Value.GetConst().Val = "true"
+			}
+		}
+		if times := input.Casts[14183]; len(times) > 0 && times[0] < 3 {
+			rotation.PrepullActions = slices.DeleteFunc(rotation.PrepullActions, func(a *pb.APLPrepullAction) bool {
+				return a.GetAction().GetCastSpell().GetSpellId().GetSpellId() == 14183
+			})
+		}
+	}
 	simulate := func(plan []tutor.TimelineCast, trials int32, seed int64, trace bool) (tutor.Comparison, error) {
 		rotation.PriorityList = nil
 		for _, c := range plan {
@@ -145,7 +159,13 @@ func replay(ctx context.Context, req *pb.RaidSimRequest, input tutor.Input, benc
 	if err != nil || len(base.FirstIteration.Casts) == 0 {
 		return nil
 	}
-	result := &tutor.Replay{DPS: base.DPS, Iterations: trials, Casts: base.FirstIteration.Casts, Schedule: casts}
+	result := &tutor.Replay{Spread: base.Spread, DPS: base.DPS, Iterations: trials, Casts: base.FirstIteration.Casts, Schedule: casts}
+	// A recorded fight is one realization. Compare to the spread of
+	// individual replays, not the standard error of the simulated mean.
+	if input.FromReport && math.Abs(input.Raid.DPS-base.DPS) > 3*base.Spread {
+		result.Mismatch = true
+		return result
+	}
 	type candidate struct {
 		plan   []tutor.TimelineCast
 		score  float64

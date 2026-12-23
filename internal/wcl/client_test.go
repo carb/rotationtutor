@@ -48,7 +48,7 @@ func TestImport(t *testing.T) {
 			}
 			switch calls {
 			case 2:
-				body = `{"fights":[{"id":2,"name":"Boss","startTime":5000,"endTime":15000,"friendlyPlayers":[10,11],"enemyNPCs":[{"id":6}]}],"masterData":{"actors":[{"id":11,"type":"Player","subType":"Mage"},{"id":10,"name":"Test","type":"Player","subType":"Rogue"},{"id":6,"name":"Boss","type":"NPC"}],"abilities":[{"gameID":11275,"name":"Rupture (Rank 6)"}]}}`
+				body = `{"fights":[{"id":2,"name":"Boss","startTime":5000,"endTime":15000,"friendlyPlayers":[10,11],"enemyNPCs":[{"id":6}]}],"masterData":{"actors":[{"id":11,"type":"Player","subType":"Shaman"},{"id":10,"name":"Test","type":"Player","subType":"Rogue"},{"id":6,"name":"Boss","type":"NPC","gameID":259867}],"abilities":[{"gameID":10442,"name":"Strength of Earth Totem"},{"gameID":11551,"name":"Battle Shout"},{"gameID":11275,"name":"Rupture (Rank 6)"}]}}`
 			case 3:
 				if input.Variables.Start != 5000 {
 					t.Fatal("wrong start")
@@ -58,7 +58,7 @@ func TestImport(t *testing.T) {
 				if input.Variables.Start != 7000 {
 					t.Fatal("missed continuation")
 				}
-				body = `{"events":{"data":[{"timestamp":7200,"sourceID":11,"targetID":6,"type":"applydebuff","abilityGameID":11597},{"timestamp":8000,"sourceID":10,"targetID":6,"type":"damage","abilityGameID":11275,"tick":true,"amount":240}],"nextPageTimestamp":null}}`
+				body = `{"events":{"data":[{"timestamp":7200,"sourceID":11,"targetID":6,"type":"applydebuff","abilityGameID":11597},{"timestamp":8000,"sourceID":10,"targetID":6,"type":"damage","abilityGameID":11275,"tick":true,"amount":240},{"timestamp":8500,"sourceID":10,"targetID":10,"type":"cast","abilityGameID":1259812}],"nextPageTimestamp":null}}`
 			default:
 				t.Fatal("unexpected request")
 			}
@@ -73,7 +73,10 @@ func TestImport(t *testing.T) {
 	if data.Player != "Player-WCL-10" || len(data.Encounter.Players) != 1 || data.Encounter.Seconds != 10 || data.Gear[data.Player][14].Enchant != 1900 || data.Talents[data.Player] != "005--000000000000000001" {
 		t.Fatal("wrong build or fight", data)
 	}
-	if len(data.Events) != 3 || data.Events[0].Energy != 75 || data.Events[0].Points != 5 || data.Events[0].Name != "Rupture" || data.Events[1].Aura != "DEBUFF" || data.Events[2].Amount != 240 || data.Events[2].At.Seconds() != 3 {
+	if data.Races[data.Player] != "Gnome" || data.Encounter.Targets[0].NPCID != 259867 || len(data.RaidHints) != 1 || data.RaidHints[0] != 10442 {
+		t.Fatal("wrong race, target or raid candidates", data)
+	}
+	if len(data.Events) != 4 || data.Events[0].Energy != 75 || data.Events[0].Points != 5 || data.Events[0].Name != "Rupture" || data.Events[1].Aura != "DEBUFF" || data.Events[2].Amount != 240 || data.Events[2].At.Seconds() != 3 {
 		t.Fatal(data.Events)
 	}
 }

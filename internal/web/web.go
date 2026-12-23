@@ -292,14 +292,14 @@ func validate(o tutor.Options, export, settings []byte) error {
 		return errors.New("add an addon export or a full WoWSims JSON export")
 	case o.Iterations < 100 || o.Iterations > 5000:
 		return errors.New("choose between 100 and 5000 iterations")
-	case o.BuffMode != "observed" && o.BuffMode != "export":
-		return errors.New("choose observed or WoWSims buffs")
+	case o.BuffMode != "observed" && o.BuffMode != "raid" && o.BuffMode != "export":
+		return errors.New("choose a buff source")
 	case o.Slice != "auto" && o.Slice != "on" && o.Slice != "off":
 		return errors.New("choose a Slice and Dice policy")
 	}
 	for _, poison := range []int32{o.MainPoison, o.OffPoison} {
 		switch poison {
-		case 0, 8928, 20844:
+		case 0, 8928, 8985, 20844:
 		default:
 			return errors.New("choose a listed poison or keep the WoWSims setting")
 		}

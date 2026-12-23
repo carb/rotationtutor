@@ -18,7 +18,8 @@ func setObservedBuffs(request *pb.RaidSimRequest, auras []tutor.Aura) map[string
 	// Item IDs corresponding to observed persistent consumable spell IDs.
 	extras := map[int32]int32{16323: 12451, 17038: 12820, 17538: 13452, 17539: 13454, 25804: 21151}
 	for _, aura := range auras {
-		if aura.Coverage < 0.90 {
+		// Gift often lands several seconds after pull on the first tank proc.
+		if aura.Coverage < 0.90 && !(aura.Side == "Target debuff" && aura.ID == 11374 && aura.Coverage >= 0.8) {
 			continue
 		}
 		switch aura.Side {
@@ -30,30 +31,7 @@ func setObservedBuffs(request *pb.RaidSimRequest, auras []tutor.Aura) map[string
 				modeled[tutor.AuraKey(aura)] = "Modeled"
 				continue
 			}
-			switch aura.ID {
-			case 9885, 21850:
-				raid.MarkOfTheWild = true
-			case 10441:
-				raid.StrengthOfEarthTotem = max(raid.StrengthOfEarthTotem, 1)
-			case 25362:
-				raid.StrengthOfEarthTotem = 2
-			case 10626:
-				raid.GraceOfAirTotem = max(raid.GraceOfAirTotem, 1)
-			case 25360:
-				raid.GraceOfAirTotem = 2
-			case 11551:
-				raid.BattleShout = max(raid.BattleShout, 1)
-			case 25289:
-				raid.BattleShout = 2
-			case 24932:
-				raid.LeaderOfThePack = true
-			case 20217, 25898:
-				individual.GreaterBlessingOfKings = true
-			case 25291, 25782:
-				individual.GreaterBlessingOfMight = max(individual.GreaterBlessingOfMight, 1)
-			case 25916:
-				individual.GreaterBlessingOfMight = 2
-			default:
+			if !applyBuff(raid, individual, aura.ID) {
 				continue
 			}
 		case "Target debuff":
@@ -83,4 +61,64 @@ func setObservedBuffs(request *pb.RaidSimRequest, auras []tutor.Aura) map[string
 	request.Raid.Parties[0].Buffs = &pb.PartyBuffs{}
 	request.Raid.Parties[0].Players[0].Buffs = individual
 	return modeled
+}
+
+func applyBuff(raid *pb.RaidBuffs, individual *pb.IndividualBuffs, id int32) bool {
+	switch buffKey(id) {
+	case 21850:
+		raid.MarkOfTheWild = true
+	case 10442:
+		raid.StrengthOfEarthTotem = max(raid.StrengthOfEarthTotem, 1)
+		if id == 25362 {
+			raid.StrengthOfEarthTotem = 2
+		}
+	case 10627:
+		raid.GraceOfAirTotem = max(raid.GraceOfAirTotem, 1)
+		if id == 25360 {
+			raid.GraceOfAirTotem = 2
+		}
+	case 11551:
+		raid.BattleShout = max(raid.BattleShout, 1)
+		if id == 25289 {
+			raid.BattleShout = 2
+		}
+	case 20906:
+		raid.TrueshotAura = true
+	case 10610:
+		raid.WindfuryTotem = true
+	case 24932:
+		raid.LeaderOfThePack = true
+	case 20217:
+		individual.GreaterBlessingOfKings = true
+	case 19838:
+		individual.GreaterBlessingOfMight = max(individual.GreaterBlessingOfMight, 1)
+		if id == 25291 || id == 25916 {
+			individual.GreaterBlessingOfMight = 2
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+// Sim switches cover multiple spell ranks and, for totems, separate
+// placement and aura IDs. A measured rank takes priority over estimates.
+func buffKey(id int32) int32 {
+	switch id {
+	case 9885:
+		return 21850
+	case 10441, 25362:
+		return 10442
+	case 10626, 25360:
+		return 10627
+	case 10614:
+		return 10610
+	case 25898:
+		return 20217
+	case 25782, 25291, 25916:
+		return 19838
+	case 25289:
+		return 11551
+	}
+	return id
 }

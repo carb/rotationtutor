@@ -106,6 +106,9 @@ async function readLog(file) {
   analysisRequest?.abort();
   const link = typeof file === "string" ? file : "";
   imported = null;
+  const buffs = byID("buffMode");
+  buffs.querySelector('[value="raid"]').hidden = !link;
+  if (buffs.value !== "export") buffs.value = link ? "raid" : "observed";
   logFile = link ? null : file;
   byID("reportBuild").hidden = true;
   if (!link) byID("wclURL").value = "";
@@ -164,10 +167,11 @@ function selectBuild() {
   byID("reportBuild").hidden = !gear;
   byID("useGear").checked = Boolean(gear);
   byID("buildFields").hidden = !gear;
-  byID("race").value = "";
+  byID("race").value = imported.races?.[player.value] || "";
   byID("talents").value = imported.talents[player.value] || "";
   let status = "Gear unavailable · load WoWSims JSON";
   if (gear) status = byID("talents").value ? "Gear and talents loaded · select race" : "Gear loaded · select race and talents";
+  if (gear && byID("talents").value && byID("race").value) status = "Gear · talents · race from cast";
   setStatus(logStatus, imported.code + " · " + status);
 }
 
@@ -518,7 +522,7 @@ function render(result) {
   metrics.append(
     metric("Target DPS", textNumber.format(result.actualDps), `${textNumber.format(result.allTargetDps)} all targets`),
     metric("WoWSims DPS", textNumber.format(result.benchmark), `${wholeNumber.format(result.iterations)} iterations · SD ${textNumber.format(result.spread)}`, "sim"),
-    metric("DPS delta", signed, "", difference >= 0 ? "positive" : "negative"),
+    metric("DPS delta", signed, `${byID("buffMode").selectedOptions[0].textContent} · ${wholeNumber.format(result.atOrAbove)} runs ≥ log`, difference >= 0 ? "positive" : "negative"),
   );
 
   const practice = el("div");
@@ -551,7 +555,9 @@ function render(result) {
   showPractice();
 
   const actions = result.actions ?? [];
-  const auras = result.auras ?? [];
+  const auras = [...(result.auras ?? []), ...(result.inputs ?? []).map(input => ({
+    ...input, side: "Sim", modeled: input.source
+  }))];
   const actionTable = dataTable("Actions", [
     {label: "Action", value: (a) => a.name, display: (a) => entity(a.name, a.entity)},
     {label: "Log DPS", number: true, value: (a) => a.dps, display: (a) => textNumber.format(a.dps)},
@@ -562,9 +568,9 @@ function render(result) {
     {label: "Cast times", number: true, value: (a) => a.casts?.[0], display: (a) => times(a.casts) || "—"},
   ], actions, 1, "actions-table");
   const auraTable = dataTable("Auras", [
-    {label: "Aura", value: (a) => a.name, display: (a) => entity(a.name, {spellId: a.id})},
+    {label: "Aura", value: (a) => a.name, display: (a) => a.entity && !a.entity.spellId && !a.entity.itemId ? a.name : entity(a.name, a.entity ?? {spellId: a.id})},
     {label: "Scope", value: (a) => a.side},
-    {label: "Uptime", number: true, value: (a) => a.coverage, display: (a) => `${textNumber.format(a.coverage * 100)}%`},
+    {label: "Uptime", number: true, value: (a) => a.coverage, display: (a) => a.coverage == null ? "—" : `${textNumber.format(a.coverage * 100)}%`},
     {label: "Sim input", value: (a) => a.modeled},
   ], auras, 2, "auras-table");
 

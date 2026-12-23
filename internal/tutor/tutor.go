@@ -66,6 +66,8 @@ type Sample struct {
 }
 
 type Comparison struct {
+	Values         []float64
+	Procs          map[int32]bool
 	FirstIteration TimelineTrack
 	DPS            float64
 	Spread         float64
@@ -73,7 +75,13 @@ type Comparison struct {
 	Actions        []Sample
 }
 
+type SimInput struct {
+	Name   string `json:"name"`
+	Source string `json:"source"`
+	Entity Entity `json:"entity"`
+}
 type Model struct {
+	Inputs    []SimInput
 	Replay    *Replay
 	Equipment []Equipment
 	Baseline  Comparison
@@ -82,16 +90,20 @@ type Model struct {
 }
 
 type Input struct {
-	Raid        TimelineTrack
-	ActiveUntil float64
-	Export      []byte
-	Settings    []byte
-	Options     Options
-	Duration    float64
-	Target      combatlog.Unit
-	Auras       []Aura
-	Actual      map[string]Observed
-	Casts       map[int32][]float64
+	FromReport   bool
+	RaidHints    []int32
+	DamageSpells map[int32]bool
+	PoisonHands  map[int32]int
+	Raid         TimelineTrack
+	ActiveUntil  float64
+	Export       []byte
+	Settings     []byte
+	Options      Options
+	Duration     float64
+	Target       combatlog.Unit
+	Auras        []Aura
+	Actual       map[string]Observed
+	Casts        map[int32][]float64
 }
 
 type Simulator interface {
@@ -213,6 +225,8 @@ type PracticeView struct {
 }
 
 type Report struct {
+	AtOrAbove    int                 `json:"atOrAbove"`
+	Inputs       []SimInput          `json:"inputs,omitempty"`
 	Timeline     RotationTimeline    `json:"timeline"`
 	Practice     []PracticeView      `json:"practice"`
 	Equipment    []Equipment         `json:"equipment"`
@@ -252,6 +266,7 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 		return Report{}, err
 	}
 	input := Input{
+		FromReport: pull.FromReport, RaidHints: pull.RaidHints, DamageSpells: map[int32]bool{}, PoisonHands: poisonHands(pull, target.GUID),
 		Export: export, Settings: settings, Options: options,
 		Duration: pull.Seconds, Target: target, Auras: collectAuras(pull, target.GUID),
 		Actual: map[string]Observed{}, Casts: map[int32][]float64{},
@@ -281,6 +296,9 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 			}
 		}
 		if event.Target == target.GUID {
+			if event.Amount > 0 {
+				input.DamageSpells[event.ID] = true
+			}
 			observed.Damage += event.Amount
 		}
 		input.Actual[name] = observed
@@ -301,13 +319,21 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 		Encounter: pull.Encounter, Player: pull.Player, Target: target, Profile: analyzer.Profile(),
 		ActualDPS: bossDamage / pull.Seconds, AllTargetDPS: allDamage / pull.Seconds,
 		Benchmark: model.Baseline.DPS, Spread: model.Baseline.Spread, Iterations: model.Baseline.Iterations,
-		Auras: input.Auras, Equipment: model.Equipment,
+		Auras: input.Auras, Equipment: model.Equipment, Inputs: model.Inputs,
+	}
+	for _, value := range model.Baseline.Values {
+		if value >= report.ActualDPS {
+			report.AtOrAbove++
+		}
 	}
 	report.Timeline = RotationTimeline{Interval: TimelineInterval, Sim: model.Baseline.FirstIteration,
 		Raid: input.Raid, Replay: model.Replay}
 	for i := range report.Auras {
 		aura := &report.Auras[i]
 		aura.Modeled = model.Buffs[AuraKey(*aura)]
+		if aura.Side == "Player buff" && aura.Modeled == "" && model.Baseline.Procs[aura.ID] {
+			aura.Modeled = "Simulated"
+		}
 	}
 	report.Actions = buildActions(input, model.Baseline, actualNames)
 	review := Review{Pull: pull, Target: target, Actions: report.Actions, Auras: report.Auras, Baseline: model.Baseline, Without: model.Without}
