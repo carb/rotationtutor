@@ -30,7 +30,7 @@ function timelineView(result) {
   };
   const dps = value => `${textNumber.format(value)} DPS`;
   const adjusted = el("div", undefined, "plan-heading");
-  header.append(el("div"), heading("WoWSims", dps(sim.dps)), heading("Raid log", dps(raid.dps)), adjusted);
+  header.append(el("div"), heading("WoWSims", dps(sim.dps) + " · single run"), heading("Raid log", dps(raid.dps)), adjusted);
   const recorded = lane(raid);
   diagram.append(lane(sim), recorded);
   if (plans.length) {
@@ -136,6 +136,10 @@ function timelineLane(track, changes, {duration, interval, peak, y}) {
   const icon = cast => {
     const node = entity(cast.name, cast.entity, true);
     node.dataset.castTime = time(cast.at);
+    const resources = [];
+    if (cast.maxPower) resources.push(`${cast.resource} ${cast.power ?? 0}/${cast.maxPower}`);
+    if (cast.maxPoints) resources.push(`${cast.points ?? 0}/${cast.maxPoints} CP`);
+    node.dataset.resources = resources.join(" · ");
     node.setAttribute("aria-label", `${cast.name} · ${time(cast.at)}`);
     return node;
   };
@@ -145,7 +149,9 @@ function timelineLane(track, changes, {duration, interval, peak, y}) {
     marker.style.top = y(cast.at);
     // Reserve horizontal slots only while icons intersect on the time axis.
     let slot = 0;
-    const width = change?.old ? 2 : change?.label ? Math.ceil((36 + change.label.length * 7) / 40) : 1;
+    const showPower = !change?.skip && (cast.maxPower || cast.maxPoints);
+    const width = (change?.old ? 2 : 1) + (showPower ? 1 : 0) +
+      Math.ceil((change?.label?.length ?? 0) * 7 / 40);
     while (ends.slice(slot, slot + width).some(end => end > cast.at)) slot++;
     for (let n = slot; n < slot + width; n++) ends[n] = cast.at + 0.9;
     marker.style.left = `${slot * 40}px`;
@@ -154,6 +160,12 @@ function timelineLane(track, changes, {duration, interval, peak, y}) {
       if (change.old) marker.append(icon(change.old), el("span", "→"));
     }
     marker.append(icon(cast));
+    if (showPower) {
+      const stats = el("span", undefined, "cast-power");
+      if (cast.maxPower) stats.append(el("small", `${cast.power ?? 0} ${cast.resource[0]}`));
+      if (cast.maxPoints) stats.append(el("small", `${cast.points ?? 0} CP`));
+      marker.append(stats);
+    }
     if (change?.label) marker.append(el("span", change.label));
     lane.append(marker);
   }

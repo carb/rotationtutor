@@ -61,7 +61,7 @@ func TestHTTPWorkflowWithFx(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	log := fixture(t, "pull.txt")
+	log := fixture(t, "sparse.txt")
 	var packed bytes.Buffer
 	compressed := gzip.NewWriter(&packed)
 	if _, err := compressed.Write(log); err != nil {
@@ -138,7 +138,7 @@ func TestRealForeverWorkflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(reader, service, catalog)
-	report := submit(t, handler, fixture(t, "pull.txt"), fixture(t, "rogue.json"), nil, "observed", "")
+	report := submit(t, handler, fixture(t, "sparse.txt"), fixture(t, "rogue.json"), nil, "observed", "")
 	if report.Benchmark < 100 || report.Iterations != 100 {
 		t.Fatalf("unexpected benchmark %.2f with %d iterations", report.Benchmark, report.Iterations)
 	}
@@ -197,7 +197,7 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		"debuffs":{"sunderArmor":true},
 		"encounter":{"duration":60,"targets":[{"name":"Captured profile","level":63}]}
 	}`)
-	report := submit(t, handler, fixture(t, "pull.txt"), fixture(t, "rogue.json"), settings, "export", "dps")
+	report := submit(t, handler, fixture(t, "sparse.txt"), fixture(t, "rogue.json"), settings, "export", "dps")
 	if report.Benchmark < 100 || len(report.Equipment) != 17 {
 		t.Fatalf("invalid full-settings report %.1f, equipment %d", report.Benchmark, len(report.Equipment))
 	}

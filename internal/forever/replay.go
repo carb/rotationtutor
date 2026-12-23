@@ -19,10 +19,14 @@ func scheduled(c tutor.TimelineCast) *pb.APLListItem {
 		id.RawId = &pb.ActionID_ItemId{ItemId: c.Entity.ItemID}
 	}
 	cast := &pb.APLAction{Action: &pb.APLAction_CastSpell{CastSpell: &pb.APLActionCastSpell{SpellId: id}}}
+	expires := c.At + 0.75
+	if c.Name == tutor.BloodFury.Name {
+		expires = c.At + 2
+	}
 	expiry := &pb.APLValueCompare{
 		Op:  pb.APLValueCompare_OpLt,
 		Lhs: &pb.APLValue{Value: &pb.APLValue_CurrentTime{CurrentTime: &pb.APLValueCurrentTime{}}},
-		Rhs: &pb.APLValue{Value: &pb.APLValue_Const{Const: &pb.APLValueConst{Val: fmt.Sprintf("%.3fs", c.At+0.75)}}},
+		Rhs: &pb.APLValue{Value: &pb.APLValue_Const{Const: &pb.APLValueConst{Val: fmt.Sprintf("%.3fs", expires)}}},
 	}
 	return &pb.APLListItem{Action: &pb.APLAction{
 		Condition: &pb.APLValue{Value: &pb.APLValue_Cmp{Cmp: expiry}},
@@ -189,7 +193,11 @@ func replay(ctx context.Context, req *pb.RaidSimRequest, input tutor.Input, benc
 	}
 	// Re-evaluate finalists on a fresh common seed. Keep the gain for the
 	// complete plan, never a sum of independent estimates.
-	for _, choice := range ranked[:min(len(ranked), 7)] {
+	finalists := ranked[:min(len(ranked), 7)]
+	for _, plan := range roguePlans(casts, input, benchmark) {
+		finalists = append(finalists, candidate{plan: plan})
+	}
+	for _, choice := range finalists {
 		test, err := simulate(choice.plan, trials, 29741, true)
 		if err != nil {
 			continue

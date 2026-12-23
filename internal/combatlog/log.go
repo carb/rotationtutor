@@ -45,6 +45,8 @@ type Event struct {
 	// Item/energy fields in the advanced block describe the info GUID.
 	InfoGUID          string
 	Energy, MaxEnergy int
+	PowerName         string
+	Power, MaxPower   int
 }
 
 type Pull struct {
@@ -364,7 +366,7 @@ func parseEvent(row []string, at time.Duration, modern bool) (Event, bool, bool)
 		}
 		e.Amount = float64(max(0, amount-max(0, overkill)))
 		if advanced {
-			readEnergy(&e, row, prefix, amountIndex-prefix)
+			readPower(&e, row, prefix, amountIndex-prefix)
 		}
 		return e, advanced, true
 	}
@@ -375,7 +377,7 @@ func parseEvent(row []string, at time.Duration, modern bool) (Event, bool, bool)
 	case "SPELL_CAST_SUCCESS":
 		width := len(row) - prefix
 		if width == 19 || width == 17 || width == 16 {
-			readEnergy(&e, row, prefix, width)
+			readPower(&e, row, prefix, width)
 			return e, true, true
 		}
 		return e, false, true
@@ -419,19 +421,35 @@ func validAdvancedSuffix(row []string, offset int) bool {
 	return true
 }
 
-func readEnergy(e *Event, row []string, prefix, width int) {
+func readPower(e *Event, row []string, prefix, width int) {
 	e.InfoGUID = row[prefix]
 	power := prefix + 7
 	if width == 19 {
 		power = prefix + 10
 	}
-	if row[power] != "3" {
+	switch row[power] {
+	case "0":
+		e.PowerName = "Mana"
+	case "1":
+		e.PowerName = "Rage"
+	case "3":
+		e.PowerName = "Energy"
+	case "4":
+		e.PowerName = "CP"
+	default:
 		return
 	}
-	e.Energy, _ = strconv.Atoi(row[power+1])
-	e.MaxEnergy, _ = strconv.Atoi(row[power+2])
-	if e.MaxEnergy > 200 && e.MaxEnergy%10 == 0 {
-		e.MaxEnergy /= 10
-		e.Energy /= 10
+	current, err := strconv.Atoi(row[power+1])
+	maximum, maxErr := strconv.Atoi(row[power+2])
+	if err != nil || maxErr != nil || maximum <= 0 || current < 0 || current > maximum {
+		return
+	}
+	if (e.PowerName == "Energy" || e.PowerName == "Rage") && maximum > 200 && maximum%10 == 0 {
+		current /= 10
+		maximum /= 10
+	}
+	e.Power, e.MaxPower = current, maximum
+	if e.PowerName == "Energy" {
+		e.Energy, e.MaxEnergy = current, maximum
 	}
 }

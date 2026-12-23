@@ -16,6 +16,7 @@ const timelinePlayer = "RotationTutor"
 // Only the player's events on the single benchmark target feed its DPS.
 var timelineLine = regexp.MustCompile(`^\[(-?[0-9.]+)\] \[RotationTutor \(#1\)\] (.+)$`)
 var timelineAction = regexp.MustCompile(`^Completed cast \{(SpellID|ItemID): ([0-9]+)[^}]*\}`)
+var timelineResource = regexp.MustCompile(`^(?:Spent|Gained) [0-9.]+ (energy|combo points) from .* --> ([0-9.]+)\) of ([0-9]+) total`)
 var timelineDamage = regexp.MustCompile(`^\[Target 1\].* for ([0-9.]+) damage \(SpellSchool:`)
 
 func parseTimeline(log string, duration float64) tutor.TimelineTrack {
@@ -24,12 +25,25 @@ func parseTimeline(log string, duration float64) tutor.TimelineTrack {
 		return track
 	}
 	var damage float64
+	var power, maximum, points int
+	// The rogue starts with zero points, before any pre-pull builders.
+	maxPoints := 5
 	for line := range strings.SplitSeq(log, "\n") {
 		match := timelineLine.FindStringSubmatch(line)
 		if match == nil {
 			continue
 		}
 		at, err := strconv.ParseFloat(match[1], 64)
+		if res := timelineResource.FindStringSubmatch(match[2]); res != nil {
+			value, _ := strconv.ParseFloat(res[2], 64)
+			capacity, _ := strconv.Atoi(res[3])
+			if res[1] == "energy" {
+				power, maximum = int(value), capacity
+			} else {
+				points, maxPoints = int(value), capacity
+			}
+			continue
+		}
 		if err != nil || at < 0 || at > duration {
 			continue
 		}
@@ -48,7 +62,7 @@ func parseTimeline(log string, duration float64) tutor.TimelineTrack {
 		if cast[1] == "ItemID" {
 			id.RawId = &pb.ActionID_ItemId{ItemId: int32(value)}
 		}
-		track.Casts = append(track.Casts, tutor.TimelineCast{At: at, Name: actionName(id),
+		track.Casts = append(track.Casts, tutor.TimelineCast{At: at, Name: actionName(id), Resource: "Energy", Power: power, MaxPower: maximum, Points: points, MaxPoints: maxPoints,
 			Entity: tutor.Entity{SpellID: id.GetSpellId(), ItemID: id.GetItemId()}})
 	}
 	track.DPS = damage / duration

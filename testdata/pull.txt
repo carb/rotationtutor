@@ -1,23 +1,501 @@
 12/22/2026 18:00:00.000-5  COMBAT_LOG_VERSION,22,ADVANCED_LOG_ENABLED,1,BUILD_VERSION,1.60.1,PROJECT_ID,18
 12/22/2026 18:00:02.000-5  SPELL_AURA_APPLIED,Player-1-00000002,"Tank",0x512,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,11551,"Battle Shout",0x1,BUFF
 12/22/2026 18:00:10.000-5  ENCOUNTER_START,100,"Training Boss",14,20
-12/22/2026 18:00:12.000-5  SPELL_AURA_APPLIED,Player-1-00000002,"Tank",0x512,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11597,"Sunder Armor",0x1,DEBUFF
-12/22/2026 18:00:12.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1
-12/22/2026 18:00:12.100-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Creature-0-0-0-0-101-01,0000000000000000,11000,35000,0,0,3731,0,0,0,0,0,0,0,0,0,40,0.0,63,300,420,-1,1,0,0,0,nil,nil,nil
-12/22/2026 18:00:12.600-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,85,100,0,0,0,40,0.0,60,160,202,-1,1,0,0,0,nil,nil,nil
-12/22/2026 18:00:12.600-5  SWING_DAMAGE_LANDED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,Creature-0-0-0-0-101-01,0000000000000000,11000,35000,0,0,3731,0,0,0,0,0,0,0,0,0,40,0.0,63,160,202,-1,1,0,0,0,nil,nil,nil
-12/22/2026 18:00:15.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1
-12/22/2026 18:00:15.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
-12/22/2026 18:00:16.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1
+12/22/2026 18:00:10.000-5  SPELL_AURA_APPLIED,Player-1-00000002,"Tank",0x512,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11597,"Sunder Armor",0x1,DEBUFF
+12/22/2026 18:00:10.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,100,100,0,0,0,40,0.0,60
+12/22/2026 18:00:10.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,185,185,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:10.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:00:10.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:00:10.060-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,182,182,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:10.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,35,35,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:11.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,80,100,0,0,0,40,0.0,60
+12/22/2026 18:00:11.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,DEBUFF
+12/22/2026 18:00:11.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:00:12.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,60,100,0,0,0,40,0.0,60
+12/22/2026 18:00:12.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:00:12.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,30,30,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:12.860-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,138,138,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:13.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,45,100,0,0,0,40,0.0,60
+12/22/2026 18:00:13.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,24,24,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:13.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,143,143,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:00:13.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,103,103,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:14.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,164,164,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:14.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,75,100,0,0,0,40,0.0,60
+12/22/2026 18:00:14.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,583,583,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:15.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,55,100,0,0,0,40,0.0,60
+12/22/2026 18:00:15.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,252,252,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:15.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,32,32,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:15.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,401,401,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:15.660-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,157,157,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:00:16.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,35,100,0,0,0,40,0.0,60
 12/22/2026 18:00:16.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
-12/22/2026 18:00:19.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,Creature-0-0-0-0-101-01,0000000000000000,11000,35000,0,0,3731,0,0,0,0,0,0,0,0,0,40,0.0,63,120,120,-1,1,0,0,0,nil,nil,nil
-12/22/2026 18:00:20.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Creature-0-0-0-0-101-01,0000000000000000,11000,35000,0,0,3731,0,0,0,0,0,0,0,0,0,40,0.0,63,500,500,-1,1,0,0,0,nil,nil,nil
-12/22/2026 18:00:21.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
-12/22/2026 18:00:22.000-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,PARRY,nil
-12/22/2026 18:00:24.000-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,PARRY,nil
-12/22/2026 18:00:26.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-102-01,"Add, One",0x10a48,0x0,16511,"Hemorrhage",0x1,Creature-0-0-0-0-101-01,0000000000000000,11000,35000,0,0,3731,0,0,0,0,0,0,0,0,0,40,0.0,63,500,620,300,1,0,0,0,nil,nil,nil
-12/22/2026 18:00:28.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
-12/22/2026 18:00:40.000-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,85,100,0,0,0,40,0.0,60,160,202,-1,1,0,0,0,nil,nil,nil
-12/22/2026 18:02:20.000-5  UNIT_DIED,0000000000000000,nil,0x0,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,0
-12/22/2026 18:02:39.500-5  SPELL_AURA_REMOVED,Player-1-00000002,"Tank",0x512,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11597,"Sunder Armor",0x1,DEBUFF
+12/22/2026 18:00:16.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:00:17.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:00:17.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:17.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14185,"Preparation",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,20,100,0,0,0,40,0.0,60
+12/22/2026 18:00:18.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:00:18.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,1691,1691,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:18.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,332,332,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:18.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,40,100,0,0,0,40,0.0,60
+12/22/2026 18:00:18.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,29,29,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:18.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:00:18.460-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,477,477,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:19.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14183,"Premeditation",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,60,100,0,0,0,40,0.0,60
+12/22/2026 18:00:19.500-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,75,100,0,0,0,40,0.0,60
+12/22/2026 18:00:19.500-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,315,315,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:19.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:00:20.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:20.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:21.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,116,116,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:21.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,57,57,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:22.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:22.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,70,100,0,0,0,40,0.0,60
+12/22/2026 18:00:22.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:00:22.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,62,62,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:23.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:23.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,65,100,0,0,0,40,0.0,60
+12/22/2026 18:00:23.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,336,336,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:24.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,332,332,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:24.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,45,100,0,0,0,40,0.0,60
+12/22/2026 18:00:24.000-5  SPELL_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,DODGE,nil
+12/22/2026 18:00:24.060-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:00:24.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,111,111,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:25.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,49,100,0,0,0,40,0.0,60
+12/22/2026 18:00:25.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,285,285,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:25.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,30,30,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:26.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,458,458,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:26.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:26.100-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,30,100,0,0,0,40,0.0,60
+12/22/2026 18:00:26.100-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,601,601,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:26.860-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,467,467,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:27.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:00:28.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:00:28.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,3071,3071,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:28.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,332,332,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:28.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,110,110,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:28.900-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,48,100,0,0,0,40,0.0,60
+12/22/2026 18:00:28.900-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,325,325,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:29.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:29.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,140,140,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:30.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:30.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,37,37,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:31.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,50,50,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:32.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:32.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:32.460-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,138,138,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:33.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,59,100,0,0,0,40,0.0,60
+12/22/2026 18:00:33.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,26,26,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:33.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,146,146,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:00:33.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,60,60,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:34.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:34.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,89,100,0,0,0,40,0.0,60
+12/22/2026 18:00:34.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,255,255,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:34.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:00:34.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:00:34.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,107,107,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:35.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:35.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,259,259,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:36.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:00:36.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,173,173,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:36.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,69,100,0,0,0,40,0.0,60
+12/22/2026 18:00:36.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:00:36.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,36,36,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:37.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,46,46,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:38.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,DEBUFF
+12/22/2026 18:00:38.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,235,235,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:38.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,74,100,0,0,0,40,0.0,60
+12/22/2026 18:00:38.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,DEBUFF
+12/22/2026 18:00:38.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:00:38.060-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:00:39.100-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,55,100,0,0,0,40,0.0,60
+12/22/2026 18:00:39.100-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,360,360,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:39.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:00:40.100-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,35,100,0,0,0,40,0.0,60
+12/22/2026 18:00:40.100-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,806,806,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:40.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,37,37,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:40.860-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,230,230,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:41.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:00:41.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,235,235,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:42.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:00:42.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,1767,1767,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:42.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,35,35,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:43.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,36,100,0,0,0,40,0.0,60
+12/22/2026 18:00:43.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,33,33,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:43.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,239,239,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:43.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:00:44.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,235,235,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:44.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,66,100,0,0,0,40,0.0,60
+12/22/2026 18:00:44.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,302,302,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:45.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:00:46.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,56,100,0,0,0,40,0.0,60
+12/22/2026 18:00:46.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,286,286,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:46.460-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:00:46.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,62,62,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:47.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,235,235,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:48.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,44,44,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:49.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,175,175,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:49.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:00:50.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,235,235,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:51.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,35,35,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:52.060-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:00:52.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,86,100,0,0,0,40,0.0,60
+12/22/2026 18:00:52.200-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:00:52.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,110,110,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:53.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,458,458,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:53.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,81,100,0,0,0,40,0.0,60
+12/22/2026 18:00:53.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,28,28,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:54.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,100,100,0,0,0,40,0.0,60
+12/22/2026 18:00:54.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,627,627,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:54.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,34,34,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:54.860-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,404,404,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:00:55.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,80,100,0,0,0,40,0.0,60
+12/22/2026 18:00:55.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,319,319,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:55.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,61,61,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:56.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:56.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,60,100,0,0,0,40,0.0,60
+12/22/2026 18:00:56.200-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:00:57.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,55,100,0,0,0,40,0.0,60
+12/22/2026 18:00:57.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,291,291,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:57.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:00:57.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,244,244,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:58.200-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:00:58.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,2515,2515,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:58.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:58.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,31,31,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:00:59.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:00.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:00.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:00.460-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,133,133,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:01.000-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,63,100,0,0,0,40,0.0,60
+12/22/2026 18:01:01.000-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,252,252,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:01.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:01:01.000-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:01:01.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,115,115,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:02.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,458,458,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:02.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:03.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,45,100,0,0,0,40,0.0,60
+12/22/2026 18:01:03.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,61,61,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:03.200-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:03.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,235,235,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:03.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,37,37,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:04.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:04.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,75,100,0,0,0,40,0.0,60
+12/22/2026 18:01:04.200-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:04.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,41,41,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:05.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,DEBUFF
+12/22/2026 18:01:05.000-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:06.060-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,191,191,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:06.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,332,332,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:06.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,80,100,0,0,0,40,0.0,60
+12/22/2026 18:01:06.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,307,307,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:06.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,38,38,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:07.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,60,100,0,0,0,40,0.0,60
+12/22/2026 18:01:07.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,280,280,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:07.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,111,111,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:08.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:01:08.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:01:08.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,332,332,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:08.860-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,186,186,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:09.300-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,51,100,0,0,0,40,0.0,60
+12/22/2026 18:01:09.300-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,346,346,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:09.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,52,52,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:10.200-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:10.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,2405,2405,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:10.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:10.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,51,51,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:11.660-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:12.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:12.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,115,115,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:13.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,39,39,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:13.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,162,162,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:14.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:14.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,70,100,0,0,0,40,0.0,60
+12/22/2026 18:01:14.200-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:14.460-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,257,257,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:15.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,55,100,0,0,0,40,0.0,60
+12/22/2026 18:01:15.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,28,28,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:15.200-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,155,155,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:15.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,53,53,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:16.200-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:01:16.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:16.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,85,100,0,0,0,40,0.0,60
+12/22/2026 18:01:16.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,352,352,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:16.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,183,183,-1,4,0,0,0,1,nil,nil
+12/22/2026 18:01:16.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,40,40,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:17.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,65,100,0,0,0,40,0.0,60
+12/22/2026 18:01:17.200-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:01:17.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,149,149,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:17.260-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,117,117,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:01:18.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,60,100,0,0,0,40,0.0,60
+12/22/2026 18:01:18.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,676,676,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:18.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,32,32,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:19.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:19.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,38,38,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:20.060-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:20.200-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:20.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,1056,1056,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:20.300-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,51,100,0,0,0,40,0.0,60
+12/22/2026 18:01:20.300-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,300,300,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:21.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,173,173,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:21.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,40,40,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:22.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,36,36,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:22.860-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,521,521,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:23.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,345,345,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:23.300-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,51,100,0,0,0,40,0.0,60
+12/22/2026 18:01:23.300-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,343,343,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:24.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:01:25.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,173,173,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:25.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,254,254,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:25.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,46,100,0,0,0,40,0.0,60
+12/22/2026 18:01:25.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:25.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:26.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,31,100,0,0,0,40,0.0,60
+12/22/2026 18:01:26.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,28,28,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:27.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,345,345,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:27.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,47,47,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:27.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,250,250,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:28.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,65,100,0,0,0,40,0.0,60
+12/22/2026 18:01:28.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,319,319,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:28.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,213,213,-1,4,0,0,0,1,nil,nil
+12/22/2026 18:01:28.200-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:01:28.200-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:01:28.460-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,267,267,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:28.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,117,117,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:29.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,345,345,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:30.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,58,58,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:30.310-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,218,218,-1,4,0,0,0,1,nil,nil
+12/22/2026 18:01:31.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,179,179,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:31.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,555,555,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:31.300-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,56,100,0,0,0,40,0.0,60
+12/22/2026 18:01:31.300-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,337,337,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:31.800-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:31.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,2142,2142,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:31.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,38,38,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:31.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:33.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,358,358,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:33.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,41,41,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:33.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,166,166,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:34.060-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,270,270,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:34.300-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,56,100,0,0,0,40,0.0,60
+12/22/2026 18:01:34.300-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,355,355,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:34.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:35.200-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:01:35.200-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:01:35.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,358,358,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:35.300-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1857,"Vanish",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,26,100,0,0,0,40,0.0,60
+12/22/2026 18:01:35.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,41,100,0,0,0,40,0.0,60
+12/22/2026 18:01:35.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:36.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,136,136,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:36.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,36,100,0,0,0,40,0.0,60
+12/22/2026 18:01:36.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,32,32,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:36.860-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:37.200-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:01:37.200-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,179,179,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:37.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,66,100,0,0,0,40,0.0,60
+12/22/2026 18:01:37.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,321,321,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:37.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,45,45,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:39.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:01:39.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,503,503,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:39.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,56,100,0,0,0,40,0.0,60
+12/22/2026 18:01:39.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,305,305,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:40.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,36,100,0,0,0,40,0.0,60
+12/22/2026 18:01:40.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:01:40.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,40,40,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:41.800-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:41.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,1253,1253,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:42.300-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,36,100,0,0,0,40,0.0,60
+12/22/2026 18:01:42.300-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,360,360,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:42.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,63,63,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:42.460-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:42.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,189,189,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:43.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,68,68,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:44.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,189,189,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:45.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,262,262,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:45.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,195,195,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:45.300-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,36,100,0,0,0,40,0.0,60
+12/22/2026 18:01:45.300-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,669,669,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:45.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,42,42,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:46.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,366,366,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:46.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,21,100,0,0,0,40,0.0,60
+12/22/2026 18:01:46.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,31,31,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:46.800-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,223,223,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:46.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,123,123,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:01:46.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:47.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,51,100,0,0,0,40,0.0,60
+12/22/2026 18:01:47.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:48.060-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,143,143,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:48.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,125,125,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:48.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:48.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,46,100,0,0,0,40,0.0,60
+12/22/2026 18:01:48.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,680,680,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:48.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:01:48.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:01:49.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,67,67,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:50.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,366,366,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:50.860-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:51.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,30,100,0,0,0,40,0.0,60
+12/22/2026 18:01:51.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,303,303,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:51.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,46,46,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:52.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:52.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,42,42,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:53.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,532,532,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:53.660-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,143,143,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:01:53.800-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:53.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,1959,1959,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:54.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:01:54.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:55.800-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:01:55.800-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:01:55.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,39,39,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:56.460-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:56.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:57.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:57.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,66,100,0,0,0,40,0.0,60
+12/22/2026 18:01:57.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:01:58.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:58.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,51,100,0,0,0,40,0.0,60
+12/22/2026 18:01:58.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,29,29,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:01:58.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,119,119,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:01:59.260-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:01:59.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,81,100,0,0,0,40,0.0,60
+12/22/2026 18:01:59.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,349,349,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:00.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,60,60,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:00.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,556,556,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:00.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,176,176,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:00.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,61,100,0,0,0,40,0.0,60
+12/22/2026 18:02:00.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,308,308,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:01.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,41,100,0,0,0,40,0.0,60
+12/22/2026 18:02:01.800-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:02:01.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:02:01.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,61,61,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:02.060-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:02:02.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,36,100,0,0,0,40,0.0,60
+12/22/2026 18:02:02.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,707,707,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:03.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,59,59,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:03.800-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:02:03.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,854,854,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:03.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,353,353,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:04.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,122,122,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:04.860-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,155,155,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:05.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,30,100,0,0,0,40,0.0,60
+12/22/2026 18:02:05.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,281,281,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:05.200-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,164,164,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:02:05.200-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,150,150,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:05.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,176,176,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:06.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,31,31,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:07.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,146,146,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:07.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:07.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,34,34,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:08.200-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,30,100,0,0,0,40,0.0,60
+12/22/2026 18:02:08.200-5  SPELL_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,DODGE,nil
+12/22/2026 18:02:09.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,39,39,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:09.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,366,366,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:10.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,46,100,0,0,0,40,0.0,60
+12/22/2026 18:02:10.400-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:02:10.460-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,270,270,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:10.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,119,119,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:11.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,31,100,0,0,0,40,0.0,60
+12/22/2026 18:02:11.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,61,61,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:11.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:12.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,36,36,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:12.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,65,100,0,0,0,40,0.0,60
+12/22/2026 18:02:12.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,296,296,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:12.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:02:12.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:02:13.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,152,152,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:13.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:13.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,MISS,nil
+12/22/2026 18:02:15.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,39,39,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:15.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:16.060-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,164,164,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:16.400-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:02:16.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,964,964,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:16.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,65,100,0,0,0,40,0.0,60
+12/22/2026 18:02:16.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,DEBUFF
+12/22/2026 18:02:16.800-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:02:16.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,124,124,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:17.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:18.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,45,45,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:18.860-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,227,227,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:19.800-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:02:19.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,235,235,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:19.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,183,183,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:19.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,121,121,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:20.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,91,100,0,0,0,40,0.0,60
+12/22/2026 18:02:20.400-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:02:21.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,46,46,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:21.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,86,100,0,0,0,40,0.0,60
+12/22/2026 18:02:21.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,29,29,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:21.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,199,199,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:21.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,131,131,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:22.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14183,"Premeditation",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,100,100,0,0,0,40,0.0,60
+12/22/2026 18:02:22.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,100,100,0,0,0,40,0.0,60
+12/22/2026 18:02:22.400-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:02:22.400-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
+12/22/2026 18:02:22.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,327,327,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:22.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:02:23.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,95,100,0,0,0,40,0.0,60
+12/22/2026 18:02:23.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,327,327,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:23.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,135,135,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:02:24.310-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:02:24.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,176,176,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:24.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,75,100,0,0,0,40,0.0,60
+12/22/2026 18:02:24.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,327,327,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:24.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,115,115,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:02:24.460-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,135,135,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:24.460-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,27655,"Flame Lash",0x1,160,160,-1,4,0,0,0,nil,nil,nil
+12/22/2026 18:02:25.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,55,100,0,0,0,40,0.0,60
+12/22/2026 18:02:25.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,343,343,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:25.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:25.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,53,53,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:26.400-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:02:26.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,2295,2295,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:26.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,176,176,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:26.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,35,100,0,0,0,40,0.0,60
+12/22/2026 18:02:26.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,300,300,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:27.260-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,408,408,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:27.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,37,37,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:28.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,176,176,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:28.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:28.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,32,32,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:29.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,35,100,0,0,0,40,0.0,60
+12/22/2026 18:02:29.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,692,692,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:30.060-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,165,165,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:30.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,33,33,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:30.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,176,176,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:31.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:31.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,108,108,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:31.900-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,30,100,0,0,0,40,0.0,60
+12/22/2026 18:02:31.900-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:02:32.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,353,353,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:32.860-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,149,149,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:32.900-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,15,100,0,0,0,40,0.0,60
+12/22/2026 18:02:32.900-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1329549,"Shank",0x1,60,60,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:33.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,41,41,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:33.900-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,45,100,0,0,0,40,0.0,60
+12/22/2026 18:02:33.900-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,16511,"Hemorrhage",0x1,629,629,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:34.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,176,176,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:34.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:34.810-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,52,52,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:35.400-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11300,"Eviscerate",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,30,100,0,0,0,40,0.0,60
+12/22/2026 18:02:35.400-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11300,"Eviscerate",0x1,1784,1784,-1,1,0,0,0,1,nil,nil
+12/22/2026 18:02:35.660-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,258,258,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:36.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,35,35,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:36.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,176,176,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:37.800-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,229,229,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:37.810-5  SWING_MISSED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,DODGE,nil
+12/22/2026 18:02:37.900-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,DEBUFF
+12/22/2026 18:02:37.900-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,1325758,"Death Mark",0x1,3425,3425,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:38.400-5  SPELL_PERIODIC_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,176,176,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:38.460-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,147,147,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:38.460-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,239,239,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:39.310-5  SWING_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,61,61,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:39.800-5  SPELL_CAST_SUCCESS,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,Player-1-00000001,0000000000000000,4000,4500,1100,0,1100,0,0,0,3,69,100,0,0,0,40,0.0,60
+12/22/2026 18:02:39.800-5  SPELL_DAMAGE,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,14278,"Ghostly Strike",0x1,275,275,-1,1,0,0,0,nil,nil,nil
+12/22/2026 18:02:39.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:02:39.800-5  SPELL_AURA_APPLIED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:02:40.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,14278,"Ghostly Strike",0x1,BUFF
+12/22/2026 18:02:40.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Player-1-00000001,"Practice Rogue",0x511,0x0,1329326,"Ghostly Strike - Next Ambush or Garrote",0x1,BUFF
+12/22/2026 18:02:40.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11290,"Garrote",0x1,DEBUFF
+12/22/2026 18:02:40.000-5  SPELL_AURA_REMOVED,Player-1-00000001,"Practice Rogue",0x511,0x0,Creature-0-0-0-0-101-01,"Training Boss",0x10a48,0x0,11275,"Rupture",0x1,DEBUFF
 12/22/2026 18:02:40.000-5  ENCOUNTER_END,100,"Training Boss",14,20,1

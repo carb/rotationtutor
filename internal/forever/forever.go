@@ -70,7 +70,9 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 	} else {
 		model.Buffs = setObservedBuffs(request, input.Auras)
 	}
-	model.Baseline, err = run(ctx, request, true)
+	request.SimOptions.SaveAllValues = true
+	model.Baseline, err = run(ctx, request, false)
+	request.SimOptions.SaveAllValues = false
 	if err != nil {
 		return model, err
 	}
@@ -515,6 +517,24 @@ func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.C
 		return tutor.Comparison{}, errors.New("WoWSims produced no damage. Check the gear, talents and APL")
 	}
 	comparison := tutor.Comparison{DPS: dps.GetAvg(), Spread: dps.GetStdev(), Iterations: int(result.IterationsDone), Actions: samples}
+	// Replay the seed closest to the benchmark mean. The maximum depends
+	// heavily on crit luck and the number of requested iterations.
+	if values := dps.GetAllValues(); len(values) > 0 && !capture {
+		nearest := 0
+		for i, value := range values {
+			if math.Abs(value-dps.Avg) < math.Abs(values[nearest]-dps.Avg) {
+				nearest = i
+			}
+		}
+		request.SimOptions.SaveAllValues = false
+		request.SimOptions.Iterations = 1
+		request.SimOptions.RandomSeed += int64(nearest)
+		example, err := run(ctx, request, true)
+		if err != nil {
+			return tutor.Comparison{}, err
+		}
+		comparison.FirstIteration = example.FirstIteration
+	}
 	if capture {
 		comparison.FirstIteration = parseTimeline(result.Logs, result.FirstIterationDuration)
 		// Completed casts include passive procs such as weapon poisons.

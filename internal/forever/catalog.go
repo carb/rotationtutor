@@ -138,6 +138,9 @@ var itemIconSlots = map[pb.ItemType]string{
 
 func (c *Catalog) Tooltip(kind string, id int32) (Tooltip, bool) {
 	if kind == "spell" {
+		if id == 20572 {
+			return Tooltip{Name: "Blood Fury", Details: []string{"Orc racial · 2 min cooldown", abilityNotes["Blood Fury"]}}, true
+		}
 		icon := c.spells[id]
 		record := spelldata.Find(id)
 		if record == nil {

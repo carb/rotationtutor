@@ -11,9 +11,14 @@ import (
 const TimelineInterval = 5
 
 type TimelineCast struct {
-	At     float64 `json:"at"`
-	Name   string  `json:"name"`
-	Entity Entity  `json:"entity"`
+	Resource  string  `json:"resource,omitempty"`
+	Power     int     `json:"power,omitempty"`
+	MaxPower  int     `json:"maxPower,omitempty"`
+	Points    int     `json:"points,omitempty"`
+	MaxPoints int     `json:"maxPoints,omitempty"`
+	At        float64 `json:"at"`
+	Name      string  `json:"name"`
+	Entity    Entity  `json:"entity"`
 }
 
 type TimelineTrack struct {
@@ -68,7 +73,17 @@ func raidTimeline(pull combatlog.Pull, target string, dps float64) TimelineTrack
 			track.AddDamage(at, e.Amount)
 		}
 		if e.Kind == "SPELL_CAST_SUCCESS" && e.Name != "" {
-			track.Casts = append(track.Casts, TimelineCast{At: at, Name: e.Name, Entity: Entity{SpellID: e.ID}})
+			cast := TimelineCast{At: at, Name: e.Name, Entity: Entity{SpellID: e.ID}}
+			if e.InfoGUID == pull.Player.GUID && e.MaxPower > 0 {
+				if e.PowerName == "CP" {
+					if e.Target == target {
+						cast.Points, cast.MaxPoints = e.Power, e.MaxPower
+					}
+				} else {
+					cast.Resource, cast.Power, cast.MaxPower = e.PowerName, e.Power, e.MaxPower
+				}
+			}
+			track.Casts = append(track.Casts, cast)
 		}
 	}
 	slices.SortStableFunc(track.Casts, func(a, b TimelineCast) int { return cmp.Compare(a.At, b.At) })

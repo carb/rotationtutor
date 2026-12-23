@@ -534,10 +534,10 @@ function entity(name, ids, iconOnly = false) {
     trigger.setAttribute("aria-describedby", "tooltip");
     placeTooltip(trigger, { name });
     if (!tooltips.has(path)) {
-      tooltips.set(path, fetch(path).then((response) => response.ok ? response.json() : null).catch(() => null));
+      tooltips.set(path, fetch(path, {cache: "no-cache"}).then((response) => response.ok ? response.json() : null).catch(() => null));
     }
     const data = await tooltips.get(path);
-    if (activeEntity === trigger && data) placeTooltip(trigger, data);
+    if (activeEntity === trigger && data) placeTooltip(trigger, {...data, name: data.name || name});
   };
   trigger.addEventListener("pointerenter", show);
   trigger.addEventListener("focus", show);
@@ -551,7 +551,9 @@ function placeTooltip(trigger, content) {
   const title = el("strong", content.name);
   if (content.quality) title.dataset.quality = content.quality;
   if (trigger.dataset.castTime) title.append(el("small", " · " + trigger.dataset.castTime));
-  tooltip.replaceChildren(title, ...(content.details ?? []).map((line) => el("p", line)));
+  const details = [...(content.details ?? [])];
+  if (trigger.dataset.resources) details.unshift(trigger.dataset.resources);
+  tooltip.replaceChildren(title, ...details.map((line) => el("p", line)));
   tooltip.hidden = false;
   const rect = trigger.getBoundingClientRect();
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - tooltip.offsetWidth - 8));

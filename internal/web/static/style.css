@@ -254,3 +254,7 @@ button.entity:hover:not(:disabled), button.entity:focus-visible { background: tr
 .cast-marker .entity:hover img { border-color: white; }
 .cast-marker.affected .entity img { border-color: #ffaf9b; }
 .cast-marker.affected::after { content: "→"; color: #ffaf9b; font-size: 1rem; }
+
+.cast-power { display: grid; gap: 1px; color: var(--gold); min-width: 31px; }
+.cast-power small { font-size: .65rem; line-height: 1.15; }
+.cast-power small + small { color: #c3c6cd; }
