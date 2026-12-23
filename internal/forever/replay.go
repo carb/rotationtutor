@@ -166,7 +166,7 @@ func replay(ctx context.Context, req *pb.RaidSimRequest, input tutor.Input, benc
 	if err != nil || len(base.FirstIteration.Casts) == 0 {
 		return nil
 	}
-	result := &tutor.Replay{Spread: base.Spread, DPS: base.DPS, Iterations: trials, Casts: base.FirstIteration.Casts, Pool: base.FirstIteration.Pool, Events: base.FirstIteration.Events, Schedule: casts}
+	result := &tutor.Replay{Spread: base.Spread, DPS: base.DPS, Iterations: trials, Casts: base.FirstIteration.Casts, Events: base.FirstIteration.Events, Schedule: casts}
 	// A recorded fight is one realization. Compare to the spread of
 	// individual replays, not the standard error of the simulated mean.
 	if input.FromReport && math.Abs(input.Raid.DPS-base.DPS) > 3*base.Spread {

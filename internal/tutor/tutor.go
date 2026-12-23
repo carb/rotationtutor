@@ -99,6 +99,7 @@ type Weapon struct {
 	Speed float64 `json:"weaponSpeed"`
 }
 type Model struct {
+	ComboSources  map[int32]ComboSource
 	TooltipPlayer *TooltipPlayer
 	Inputs        []SimInput
 	Replay        *Replay
@@ -354,6 +355,7 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 	}
 	report.Timeline = RotationTimeline{Values: model.Baseline.Values, Interval: TimelineInterval, Sim: model.Baseline.FirstIteration,
 		Raid: input.Raid, Replay: model.Replay}
+	report.Timeline.annotateResources(model.ComboSources)
 	for i := range report.Auras {
 		aura := &report.Auras[i]
 		aura.Modeled = model.Buffs[AuraKey(*aura)]

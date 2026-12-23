@@ -11,6 +11,9 @@ import (
 const TimelineInterval = 5
 
 type TimelineCast struct {
+	Added     int `json:"added,omitempty"`
+	Spent     int `json:"spent,omitempty"`
+	target    string
 	Resource  string  `json:"resource,omitempty"`
 	Power     int     `json:"power,omitempty"`
 	MaxPower  int     `json:"maxPower,omitempty"`
@@ -21,32 +24,23 @@ type TimelineCast struct {
 	Entity    Entity  `json:"entity"`
 }
 
-// ResourceSample is an observed balance, never an estimate from gain events.
-type ResourceSample struct {
-	At       float64 `json:"at"`
-	Resource string  `json:"resource"`
-	Power    float64 `json:"power"`
-	MaxPower int     `json:"maxPower"`
-}
 type TimelineTrack struct {
-	Pool   []ResourceSample `json:"pool,omitempty"`
-	Events []TraceEvent     `json:"events,omitempty"`
-	DPS    float64          `json:"dps"`
-	Casts  []TimelineCast   `json:"casts"`
+	Events []TraceEvent   `json:"events,omitempty"`
+	DPS    float64        `json:"dps"`
+	Casts  []TimelineCast `json:"casts"`
 	// Damage totals use the same five-second buckets for both sources.
 	Damage []float64 `json:"damage"`
 }
 
 type Replay struct {
-	Pool         []ResourceSample `json:"pool,omitempty"`
-	Events       []TraceEvent     `json:"events,omitempty"`
-	Spread       float64          `json:"spread"`
-	Mismatch     bool             `json:"mismatch,omitempty"`
-	Schedule     []TimelineCast   `json:"schedule"`
-	DPS          float64          `json:"dps"`
-	Iterations   int              `json:"iterations"`
-	Casts        []TimelineCast   `json:"casts"`
-	Alternatives []Alternative    `json:"alternatives"`
+	Events       []TraceEvent   `json:"events,omitempty"`
+	Spread       float64        `json:"spread"`
+	Mismatch     bool           `json:"mismatch,omitempty"`
+	Schedule     []TimelineCast `json:"schedule"`
+	DPS          float64        `json:"dps"`
+	Iterations   int            `json:"iterations"`
+	Casts        []TimelineCast `json:"casts"`
+	Alternatives []Alternative  `json:"alternatives"`
 }
 
 type Alternative struct {
@@ -84,9 +78,6 @@ func raidTimeline(pull combatlog.Pull, target string, dps float64) TimelineTrack
 		if at < 0 || at > pull.Seconds {
 			continue
 		}
-		if e.InfoGUID == pull.Player.GUID && e.MaxPower > 0 && e.PowerName != "CP" && e.PowerName != "" {
-			track.Pool = append(track.Pool, ResourceSample{At: at, Resource: e.PowerName, Power: float64(e.Power), MaxPower: e.MaxPower})
-		}
 		if e.Source != pull.Player.GUID {
 			continue
 		}
@@ -95,15 +86,13 @@ func raidTimeline(pull combatlog.Pull, target string, dps float64) TimelineTrack
 		}
 		if e.Kind == "SPELL_CAST_SUCCESS" && e.Name != "" {
 			name, entity := castIdentity(e.ID, e.Name)
-			cast := TimelineCast{At: at, Name: name, Entity: entity}
-			if e.InfoGUID == pull.Player.GUID && e.Target == target {
+			cast := TimelineCast{At: at, Name: name, Entity: entity, target: e.Target}
+			if e.InfoGUID == pull.Player.GUID {
 				cast.Points, cast.MaxPoints = e.Points, e.MaxPoints
 			}
 			if e.InfoGUID == pull.Player.GUID && e.MaxPower > 0 {
 				if e.PowerName == "CP" {
-					if e.Target == target {
-						cast.Points, cast.MaxPoints = e.Power, e.MaxPower
-					}
+					cast.Points, cast.MaxPoints = e.Power, e.MaxPower
 				} else {
 					cast.Resource, cast.Power, cast.MaxPower = e.PowerName, e.Power, e.MaxPower
 				}

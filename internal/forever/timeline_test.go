@@ -42,13 +42,30 @@ func TestResourceSamplesAndGains(t *testing.T) {
 [1.00] [RotationTutor (#1)] Completed cast {SpellID: 16511}
 [1.20] [RotationTutor (#1)] Gained 125.000 mana from {SpellID: 100} (950.000 --> 1000.000) of 1000 total.
 [1.50] [RotationTutor (#1)] Gained 5.000 rage from {SpellID: 101} (5.000 --> 10.000) of 100 total.`, 2)
-	if len(track.Casts) != 2 || track.Casts[0].Points != 5 || track.Casts[1].Points != 1 || track.Casts[0].Power != 80 {
+	if len(track.Casts) != 2 || track.Casts[0].Points != 5 || track.Casts[0].Spent != 5 || track.Casts[1].Points != 1 || track.Casts[0].Power != 80 {
 		t.Fatal(track.Casts)
 	}
-	if len(track.Pool) != 3 || track.Pool[1].Resource != "Mana" || track.Pool[2].Power != 10 {
-		t.Fatal(track.Pool)
+	if len(track.Events) != 4 || track.Events[2].Power != 1000 || track.Events[3].Power != 10 {
+		t.Fatal(track.Events)
 	}
 	if len(track.Events) != 4 || track.Events[1].Entity.SpellID != 14156 || track.Events[2].Amount != 50 || track.Events[3].Result != "Rage" {
 		t.Fatal(track.Events)
+	}
+}
+
+func TestComboSourceRanks(t *testing.T) {
+	for _, tc := range []struct {
+		rank, boot int
+		random     bool
+	}{{2, 4, true}, {3, 5, false}} {
+		sources := comboSources(map[int32]int{13976: tc.rank, 1329286: tc.boot})
+		for _, id := range []int32{13976, 13977, 1329286, 1329285} {
+			if sources[id].Random != tc.random {
+				t.Errorf("%d at %+v: %+v", id, tc, sources[id])
+			}
+		}
+		if !sources[14157].Random || !sources[14156].Random {
+			t.Fatal("Ruthlessness must remain visible")
+		}
 	}
 }

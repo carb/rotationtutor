@@ -113,6 +113,7 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 	player := request.Raid.Parties[0].Players[0]
 	gear := core.ProtoToEquipment(player.Equipment)
 	model.TooltipPlayer = e.catalog.tooltipPlayer(request, gear)
+	model.ComboSources = comboSources(model.TooltipPlayer.Talents)
 	for _, item := range gear {
 		if item.ID > 0 {
 			enchant, spell := e.catalog.Enchant(item.Enchant.EffectID)

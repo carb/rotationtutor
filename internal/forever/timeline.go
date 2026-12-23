@@ -12,6 +12,7 @@ import (
 	"rotationtutor/internal/tutor"
 
 	pb "github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
 const timelinePlayer = "RotationTutor"
@@ -21,6 +22,7 @@ const timelinePlayer = "RotationTutor"
 var timelineLine = regexp.MustCompile(`^\[(-?[0-9.]+)\] \[RotationTutor \(#1\)\] (.+)$`)
 var timelineAction = regexp.MustCompile(`^Completed cast \{(SpellID|ItemID): ([0-9]+)[^}]*\}`)
 var timelineResource = regexp.MustCompile(`^(?:Spent|Gained) [0-9.]+ (energy|mana|rage|combo points) from .* --> ([0-9.]+)\) of ([0-9]+) total`)
+var comboSpend = regexp.MustCompile(`^Spent ([0-9]+) combo points from \{SpellID: ([0-9]+)\b`)
 var timelineDamage = regexp.MustCompile(`^\[Target 1\].* for ([0-9.]+) damage \(SpellSchool:`)
 
 func parseTimeline(log string, duration float64) tutor.TimelineTrack {
@@ -48,12 +50,17 @@ func parseTimeline(log string, duration float64) tutor.TimelineTrack {
 			capacity, _ := strconv.Atoi(res[3])
 			if res[1] != "combo points" {
 				resource = resourceNames[res[1]]
-				if at >= 0 && at <= duration && capacity > 0 {
-					track.Pool = append(track.Pool, tutor.ResourceSample{At: at, Resource: resource, Power: value, MaxPower: capacity})
-				}
 				power, maximum = int(value), capacity
 			} else {
 				points, maxPoints = int(value), capacity
+				if spent := comboSpend.FindStringSubmatch(match[2]); spent != nil && !strings.Contains(match[2], "lost on") {
+					for i := len(track.Casts) - 1; i >= 0 && track.Casts[i].At == at; i-- {
+						if track.Casts[i].Entity.SpellID == int32(number(spent[2])) {
+							track.Casts[i].Spent = int(number(spent[1]))
+							break
+						}
+					}
+				}
 			}
 			continue
 		}
@@ -107,4 +114,32 @@ func referenceSeeds(values []float64, logDPS float64) (int, int) {
 		rank = (len(order) - 1) * 9 / 10
 	}
 	return representative, order[rank]
+}
+
+// WoWSims records talent IDs for several procs where WCL uses the
+// triggered spell. Evaluate both against the same rank as the simulation.
+func comboSources(talents map[int32]int) map[int32]tutor.ComboSource {
+	sources := map[int32]tutor.ComboSource{}
+	for _, rule := range []struct {
+		talent, trigger, maxRank int32
+		builders                 []string
+	}{
+		{1329286, 1329285, 5, []string{"Shank"}},
+		{13976, 13977, 3, []string{"Garrote", "Ambush", "Cheap Shot"}},
+	} {
+		rank := int32(talents[rule.talent])
+		source := tutor.ComboSource{Builders: rule.builders}
+		if rank > 0 && rank <= rule.maxRank {
+			chance := spelldata.Talent(rule.talent, rule.maxRank).EffectAt(1).FractionAt(rank)
+			source.Random = chance > 0 && chance < 1
+		}
+		sources[rule.talent], sources[rule.trigger] = source, source
+	}
+	// Ruthlessness never reaches 100%. Seal Fate requires a crit and
+	// Setup a dodge/resist even when their conditional chance reaches 100%.
+	for _, id := range []int32{14156, 14157, 13983, 15250} {
+		sources[id] = tutor.ComboSource{Random: true}
+	}
+	sources[14186] = tutor.ComboSource{Random: true, OnBuilder: true}
+	return sources
 }

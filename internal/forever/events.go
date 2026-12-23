@@ -12,7 +12,7 @@ import (
 var strikeLine = regexp.MustCompile(`^\[Target 1\] \{(OtherID: 3, Tag: 1[45]|SpellID: 16511)\} (?:\[DEBUG\] MAP: ([0-9.]+)|(Hit|Crit|Glance|Dodge|Miss|Parry)(?: for ([0-9.]+) damage)?)`)
 var procLine = regexp.MustCompile(`^Aura (gained|refreshed|faded): \{SpellID: (16551|20007)\b`)
 var resourceNames = map[string]string{"energy": "Energy", "mana": "Mana", "rage": "Rage", "combo points": "CP"}
-var resourceLine = regexp.MustCompile(`^Gained [0-9.]+ (energy|mana|rage|combo points) from \{(SpellID|ItemID): ([0-9]+)[^}]*\} \(([0-9.]+) --> ([0-9.]+)\)`)
+var resourceLine = regexp.MustCompile(`^Gained [0-9.]+ (energy|mana|rage|combo points) from \{(SpellID|ItemID): ([0-9]+)[^}]*\} \(([0-9.]+) --> ([0-9.]+)\) of ([0-9]+) total`)
 
 func number(s string) float64 { v, _ := strconv.ParseFloat(s, 64); return v }
 
@@ -48,7 +48,8 @@ func (stats strikeStats) parse(track *tutor.TimelineTrack, at float64, line stri
 			row.Entity.SpellID = id
 			row.Name = actionName(&pb.ActionID{RawId: &pb.ActionID_SpellId{SpellId: id}})
 		}
-		row.Amount = number(m[5]) - number(m[4])
+		row.Power, row.MaxPower = number(m[5]), int(number(m[6]))
+		row.Amount = row.Power - number(m[4])
 		row.Result = resourceNames[m[1]]
 	} else {
 		return

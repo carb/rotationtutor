@@ -21,7 +21,8 @@ function timelineView(result) {
   }
   diagram.append(axis);
   const tracks = [sim, raid, ...plans.map(plan => plan.track)];
-  const resources = new Set(tracks.flatMap(track => (track.pool ?? []).map(sample => sample.resource)));
+  const resources = new Set(tracks.flatMap(track => [...(track.casts ?? []), ...resourceGains(track)]
+    .filter(sample => sample.maxPower && sample.result !== "CP").map(sample => sample.resource ?? sample.result)));
   const controls = el("div", undefined, "timeline-mode");
   controls.setAttribute("role", "group");
   controls.setAttribute("aria-label", "Timeline background");
@@ -98,7 +99,7 @@ function timelineView(result) {
     redraw();
   } else if (replay?.mismatch) {
     adjusted.append(heading("Replay outside ±3 SD", `${dps(replay.dps)} · plans paused`));
-    diagram.append(lane({casts: replay.casts, events: replay.events, pool: replay.pool}));
+    diagram.append(lane({casts: replay.casts, events: replay.events}));
   } else {
     adjusted.append(heading("Adjusted", replay ? "No clear gain" : "Replay unavailable"));
   }
@@ -154,82 +155,44 @@ function timelineChanges(before, after) {
   return changes;
 }
 
-// A cast snapshot is the value displayed on the cast. The debug log can
-// also record the cost and a refund at the same timestamp, after the cast.
-function poolBands(track, duration) {
-  const samples = new Map();
-  const casts = track.casts ?? [];
-  for (const sample of [...(track.pool ?? []), ...casts]) {
-    if (sample.maxPower > 0 && sample.at >= 0 && sample.at <= duration) samples.set(sample.at, sample);
-  }
-  const sorted = [...samples.values()].sort((a,b) => a.at - b.at);
-  // Prioritize cast values when several readings would print on top of one another.
-  const labels = new Set();
-  const occupied = new Set();
-  for (const sample of [...casts, ...sorted]) {
-    if (samples.get(sample.at) !== sample) continue;
-    const tick = Math.round(sample.at * 10);
-    if (occupied.has(tick)) continue;
-    labels.add(sample);
-    for (let n = tick - 7; n <= tick + 7; n++) occupied.add(n);
-  }
-  return sorted.map((sample, i) => {
-    // Center readings on the clock. Never bridge long gaps with a stale value.
-    const start = Math.max(0, sample.at - .5, ((sorted[i-1]?.at ?? -1) + sample.at) / 2);
-    const end = Math.min(duration, sample.at + .5, ((sorted[i+1]?.at ?? duration + 1) + sample.at) / 2);
-    return {sample, start, end, label: labels.has(sample)};
-  });
-}
-
 function resourceGains(track) {
-  const casts = track.casts ?? [];
-  const events = track.events ?? [];
-  // WCL may put the gain a few milliseconds before its cast. Use the
-  // source ID, not just the timestamp, to separate procs from direct gains.
-  const direct = new Set();
-  const builders = new Set();
-  const gains = events.filter(e => e.at >= 0 && e.amount > 0 && ["CP","Energy","Rage","Mana"].includes(e.result));
-  for (const gain of gains) {
-    const cast = casts.find(c => Math.abs(c.at - gain.at) <= .15 && sameAction(c, gain));
-    if (!cast) continue;
-    direct.add(gain);
-    // Only learn a one-point builder when the cap could not have clipped it.
-    if (gain.result === "CP" && gain.amount === 1 && cast.maxPoints && (cast.points ?? 0) < cast.maxPoints - 1) {
-      builders.add(gain.entity.spellId);
-    }
-  }
-  return gains.filter(gain => !direct.has(gain) ||
-    (gain.result === "CP" && gain.amount > 1 && builders.has(gain.entity.spellId)));
+  return (track.events ?? []).filter(event => event.bonus);
 }
 
-function comboDots(points, max) {
+function comboDots(points, max, added = 0) {
   const dots = el("span", undefined, "combo-dots");
+  const label = added ? `+${added} CP · ${points}/${max}` : `Spent ${points} CP`;
   dots.setAttribute("role", "img");
-  dots.setAttribute("aria-label", `${points} of ${max} combo points`);
-  for (let n = 0; n < Math.min(max, 10); n++) dots.append(el("i", undefined, n < points ? "filled" : ""));
+  dots.setAttribute("aria-label", label);
+  dots.title = label;
+  for (let n = 0; n < Math.min(max, 10); n++) {
+    dots.append(el("i", undefined, n >= points ? "" : n >= points - added ? "new" : "filled"));
+  }
   return dots;
+}
+
+// Keep the scale and size identical for every reading, even when several
+// actions share a timestamp. Only the filled fraction changes.
+function castResources(sample) {
+  const box = el("span", undefined, "cast-resources");
+  const resource = sample.resource ?? sample.result;
+  if (resource !== "CP" && sample.maxPower) {
+    const value = sample.power ?? 0;
+    const band = el("span", textNumber.format(value), "pool-band");
+    band.dataset.resource = resource;
+    band.style.setProperty("--fill", `${Math.min(100, 100 * value / sample.maxPower)}%`);
+    band.title = `${resource} ${textNumber.format(value)}/${sample.maxPower}`;
+    band.setAttribute("aria-label", band.title);
+    box.append(band);
+  }
+  if (sample.spent || sample.added) {
+    box.append(comboDots(sample.spent || sample.points, sample.maxPoints, sample.added));
+  }
+  return box;
 }
 
 function timelineLane(track, changes, {duration, interval, peak, y}) {
   const lane = el("div", undefined, changes ? "cast-lane adjusted" : "cast-lane");
-  const readings = poolBands(track, duration);
-  for (const {sample, start, end, label: showValue} of readings) {
-    const band = el("div", undefined, "pool-band");
-    const value = sample.power ?? 0;
-    band.dataset.resource = sample.resource;
-    band.style.top = y(start);
-    band.style.height = y(end - start);
-    band.style.setProperty("--fill", `${Math.min(100, 100 * value / sample.maxPower)}%`);
-    const label = `${time(sample.at)} · ${sample.resource} ${textNumber.format(value)}/${sample.maxPower}`;
-    band.title = label;
-    band.setAttribute("aria-label", label);
-    if (showValue) {
-      const number = el("small", textNumber.format(value));
-      number.style.top = y(sample.at - start);
-      band.append(number);
-    }
-    lane.append(band);
-  }
   (track.damage ?? []).forEach((amount, index) => {
     const seconds = Math.min(interval, duration - index * interval);
     if (seconds <= 0) return;
@@ -245,9 +208,9 @@ function timelineLane(track, changes, {duration, interval, peak, y}) {
   const icon = cast => {
     const node = entity(cast.name, cast.entity, true);
     node.dataset.castTime = time(cast.at);
-    if (cast.maxPower) {
-      node.dataset.pool = cast.resource;
-      node.dataset.balance = `${cast.resource} ${cast.power ?? 0}/${cast.maxPower}`;
+    if (cast.maxPower && cast.result !== "CP") {
+      node.dataset.pool = cast.resource ?? cast.result;
+      node.dataset.balance = `${node.dataset.pool} ${textNumber.format(cast.power ?? 0)}/${cast.maxPower}`;
     }
     node.setAttribute("aria-label", `${cast.name} · ${time(cast.at)}`);
     return node;
@@ -267,9 +230,14 @@ function timelineLane(track, changes, {duration, interval, peak, y}) {
       source.dataset.context = `${amount} ${gain.result}`;
       source.setAttribute("aria-label", `${gain.name} · ${source.dataset.context} · ${time(at)}`);
       marker.append(source, el("b", gain.result === "CP" ? "+" : amount));
-      if (gain.result === "CP") marker.append(comboDots(gain.amount, gain.amount));
-      else marker.dataset.resource = gain.result;
-      width = gain.amount >= 1000 ? 3 : 2;
+      if (gain.result === "CP") {
+        marker.append(comboDots(gain.amount, gain.amount, gain.amount));
+        width = 2;
+      } else {
+        marker.dataset.resource = gain.result;
+        marker.append(castResources(gain));
+        width = (gain.amount >= 1000 ? 3 : 2) + (gain.maxPower ? 2 : 0);
+      }
     } else {
       if (change) {
         marker.classList.add(change.skip ? "removed" : "changed");
@@ -279,16 +247,16 @@ function timelineLane(track, changes, {duration, interval, peak, y}) {
         }
       }
       marker.append(icon(cast));
-      if (!change?.skip && cast.maxPoints) {
-        marker.append(comboDots(cast.points ?? 0, cast.maxPoints));
-        width += Math.ceil(cast.maxPoints * 7 / 36);
+      if (!change?.skip && (cast.maxPower || cast.spent || cast.added)) {
+        marker.append(castResources(cast));
+        width += 2;
       }
       if (change?.label) {
         marker.append(el("span", change.label));
         width += Math.ceil((change.label.length * 7 + 5) / 36);
       }
     }
-    let slot = gain ? 1 : 0;
+    let slot = gain?.result === "CP" ? 1 : 0;
     while (ends.slice(slot, slot + width).some(end => end > at)) slot++;
     for (let n = slot; n < slot + width; n++) ends[n] = at + .9;
     marker.style.left = `${slot * 36}px`;
