@@ -49,6 +49,7 @@ function timelineView(result) {
       const executed = new Set(plan.track.casts ?? []);
       for (const [attempt, change] of edits) {
         if (change?.skip) {
+          if (!replay.casts.some(c => sameAction(c, attempt) && Math.abs(c.at - attempt.at) < 1)) continue;
           changes.set(attempt, change);
           affected.add(attempt);
           continue;
@@ -74,9 +75,11 @@ function timelineView(result) {
     adjusted.append(heading("Adjusted", replay ? "No clear gain" : "Replay unavailable"));
   }
   const fit = () => {
-    const widths = [...diagram.querySelectorAll(".cast-lane")].map((lane, i) =>
-      (Number(lane.dataset.slots) * 40 + 52) / (i === 2 ? 1.28 : 1));
-    scroll.style.setProperty("--timeline-width", `${Math.max(575, 88 + Math.max(...widths) * 3.28)}px`);
+    const lanes = diagram.querySelectorAll(".cast-lane");
+    const widths = [146, 146, 190].map((min, index) =>
+      Math.max(min, Number(lanes[index]?.dataset.slots ?? 0) * 36 + 12));
+    scroll.style.setProperty("--timeline-width", `${88 + widths.reduce((sum, width) => sum + width)}px`);
+    scroll.style.setProperty("--lane-columns", widths.map(width => `minmax(${width}px, 1fr)`).join(" "));
   };
   header.addEventListener("change", fit);
   fit();
@@ -151,10 +154,10 @@ function timelineLane(track, changes, {duration, interval, peak, y}) {
     let slot = 0;
     const showPower = !change?.skip && (cast.maxPower || cast.maxPoints);
     const width = (change?.old ? 2 : 1) + (showPower ? 1 : 0) +
-      Math.ceil((change?.label?.length ?? 0) * 7 / 40);
+      Math.ceil((change?.label?.length ?? 0) * 7 / 36);
     while (ends.slice(slot, slot + width).some(end => end > cast.at)) slot++;
     for (let n = slot; n < slot + width; n++) ends[n] = cast.at + 0.9;
-    marker.style.left = `${slot * 40}px`;
+    marker.style.left = `${slot * 36}px`;
     if (change) {
       marker.classList.add(change.skip ? "removed" : "changed");
       if (change.old) marker.append(icon(change.old), el("span", "→"));

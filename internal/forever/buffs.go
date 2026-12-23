@@ -2,6 +2,7 @@ package forever
 
 import (
 	"rotationtutor/internal/tutor"
+	"slices"
 
 	pb "github.com/wowsims/forever/sim/core/proto"
 )
@@ -13,12 +14,22 @@ func setObservedBuffs(request *pb.RaidSimRequest, auras []tutor.Aura) map[string
 	individual := &pb.IndividualBuffs{}
 	debuffs := &pb.Debuffs{}
 	modeled := make(map[string]string)
+	consumes := request.Raid.Parties[0].Players[0].Consumables
+	// Item IDs corresponding to observed persistent consumable spell IDs.
+	extras := map[int32]int32{16323: 12451, 17038: 12820, 17538: 13452, 17539: 13454, 25804: 21151}
 	for _, aura := range auras {
 		if aura.Coverage < 0.90 {
 			continue
 		}
 		switch aura.Side {
 		case "Player buff":
+			if item, ok := extras[aura.ID]; ok && consumes != nil {
+				if !slices.Contains(consumes.ExtraIds, item) && !slices.Contains(consumes.ElixirIds, item) && consumes.FoodId != item {
+					consumes.ExtraIds = append(consumes.ExtraIds, item)
+				}
+				modeled[tutor.AuraKey(aura)] = "Modeled"
+				continue
+			}
 			switch aura.ID {
 			case 9885, 21850:
 				raid.MarkOfTheWild = true

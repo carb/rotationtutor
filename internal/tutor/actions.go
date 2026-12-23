@@ -6,6 +6,23 @@ import (
 	"slices"
 )
 
+// Combat logs identify item uses by the spell they trigger.
+const ThistleTeaID int32 = 7676
+const RestoreEnergyID int32 = 9512
+const FrenzyPotionID int32 = 250943
+const FrenzySpellID int32 = 1251940
+
+func castIdentity(id int32, name string) (string, Entity) {
+	switch id {
+	case RestoreEnergyID:
+		return "Thistle Tea", Entity{ItemID: ThistleTeaID}
+	case FrenzySpellID:
+		return "Major Frenzy Potion", Entity{ItemID: FrenzyPotionID}
+	default:
+		return name, Entity{SpellID: id}
+	}
+}
+
 func buildActions(input Input, baseline Comparison, actualNames map[int32]string) []Action {
 	duration := input.Duration
 	actual := input.Actual
@@ -50,8 +67,9 @@ func buildActions(input Input, baseline Comparison, actualNames map[int32]string
 	}
 	for name, log := range actual {
 		if _, exists := bench[name]; !exists && (log.Damage > 0 || len(log.Casts) > 0) {
+			_, entity := castIdentity(spellByName[name], name)
 			actions = append(actions, Action{
-				Entity: Entity{SpellID: spellByName[name]}, Name: name, DPS: log.Damage / duration,
+				Entity: entity, Name: name, DPS: log.Damage / duration,
 				Casts: log.Casts, Tracked: true,
 			})
 		}

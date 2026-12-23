@@ -47,6 +47,7 @@ type Event struct {
 	Energy, MaxEnergy int
 	PowerName         string
 	Power, MaxPower   int
+	Points, MaxPoints int
 }
 
 type Pull struct {

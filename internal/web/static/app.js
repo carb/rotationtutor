@@ -17,6 +17,7 @@ const textNumber = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }
 const wholeNumber = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 
 let logFile = null;
+let imported = null;
 let encounters = [];
 let readRequest = null;
 let analysisRequest = null;
@@ -52,7 +53,7 @@ function setStatus(node, text, error = false) {
 }
 
 function enableAnalysis() {
-  analyze.disabled = Boolean(analysisRequest) || !logFile || !player.value || !encounters.length;
+  analyze.disabled = Boolean(analysisRequest) || (!logFile && !imported) || !player.value || !encounters.length;
   cancel.hidden = !analysisRequest;
 }
 
@@ -101,8 +102,14 @@ async function request(path, body, signal) {
 
 async function readLog(file) {
   readRequest?.abort();
+  readRequest = null;
   analysisRequest?.abort();
-  logFile = file;
+  const link = typeof file === "string" ? file : "";
+  imported = null;
+  logFile = link ? null : file;
+  byID("reportBuild").hidden = true;
+  if (!link) byID("wclURL").value = "";
+  if (link) byID("log").value = "";
   inputsChanged();
   hideTooltip();
   encounters = [];
@@ -116,12 +123,19 @@ async function readLog(file) {
   if (!file) return;
   const controller = new AbortController();
   readRequest = controller;
-  setStatus(logStatus, "Reading raid encounters…");
+  setStatus(logStatus, link ? "Importing Warcraft Logs…" : "Reading raid encounters…");
   setStatus(runStatus, "");
   try {
-    const result = await request("/api/encounters", file, controller.signal);
+    const result = await request(link ? "/api/wcl" : "/api/encounters", file, controller.signal);
     if (controller !== readRequest) return;
-    encounters = result;
+    if (link) {
+      imported = result;
+      byID("inputFile").textContent = result.code;
+      byID("filename").textContent = "Choose combat log";
+      byID("race").value = "";
+      byID("talents").value = "";
+    }
+    encounters = link ? [result.encounter] : result;
     encounter.replaceChildren();
     for (const pull of encounters) {
       const outcome = pull.kill ? "Kill" : pull.inferredEnd ? "End inferred" : "Wipe";
@@ -133,12 +147,59 @@ async function readLog(file) {
     setStatus(logStatus, `${encounters.length} ${encounters.length === 1 ? "encounter" : "encounters"} found`);
     setStatus(runStatus, "");
     chooseEncounter();
+    if (imported) {
+      if (imported.player) player.value = imported.player;
+      selectBuild();
+    }
   } catch (error) {
     if (controller === readRequest && error.name !== "AbortError") {
       setStatus(logStatus, error.message, true);
     }
   }
 }
+
+function selectBuild() {
+  if (!imported) return;
+  const gear = imported.gear[player.value];
+  byID("reportBuild").hidden = !gear;
+  byID("useGear").checked = Boolean(gear);
+  byID("buildFields").hidden = !gear;
+  byID("race").value = "";
+  byID("talents").value = imported.talents[player.value] || "";
+  let status = "Gear unavailable · load WoWSims JSON";
+  if (gear) status = byID("talents").value ? "Gear and talents loaded · select race" : "Gear loaded · select race and talents";
+  setStatus(logStatus, imported.code + " · " + status);
+}
+
+player.addEventListener("change", selectBuild);
+byID("useGear").addEventListener("change", () => {
+  byID("buildFields").hidden = !byID("useGear").checked;
+  if (imported) setStatus(logStatus, imported.code + (byID("useGear").checked ? " · Report gear" : " · WoWSims JSON"));
+  inputsChanged();
+});
+for (const key of ["race", "talents"]) byID(key).addEventListener("input", inputsChanged);
+byID("race").addEventListener("change", () => {
+  if (imported) setStatus(logStatus, imported.code + " · Report gear");
+});
+byID("importWCL").addEventListener("click", () => {
+  const url = byID("wclURL").value.trim();
+  if (url) readLog(url);
+  else byID("wclURL").focus();
+});
+byID("wclURL").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    byID("importWCL").click();
+  }
+});
+byID("wclURL").addEventListener("input", () => {
+  if (imported || (readRequest && !logFile)) {
+    const value = byID("wclURL").value;
+    readLog(null);
+    byID("wclURL").value = value;
+    setStatus(logStatus, "");
+  }
+});
 
 byID("log").addEventListener("change", (event) => readLog(event.target.files[0]));
 for (const type of ["dragenter", "dragover"]) {
@@ -179,15 +240,32 @@ for (const key of ["export", "settings"]) {
   byID(key).addEventListener("input", () => {
     const name = exportedName();
     const match = Array.from(player.options).find((option) => option.text === name);
-    if (match) player.value = match.value;
+    if (match && !imported) player.value = match.value;
+    if (imported && byID(key).value.trim()) {
+      byID("useGear").checked = false;
+      byID("buildFields").hidden = true;
+      setStatus(logStatus, imported.code + " · WoWSims JSON");
+    }
     inputsChanged();
   });
 }
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!logFile || analyze.disabled) return;
-  const character = byID("export").value.trim();
+  if (analyze.disabled) return;
+  let character = byID("export").value.trim();
+  if (imported && byID("useGear").checked) {
+    const race = byID("race").value;
+    const talents = byID("talents").value.trim();
+    if (!race || !talents) {
+      inputs.open = true;
+      setStatus(runStatus, "Select race and enter the Forever talent string, or load WoWSims JSON.", true);
+      byID(race ? "talents" : "race").focus();
+      return;
+    }
+    character = JSON.stringify({name: player.selectedOptions[0].text, class: "rogue", race, talents,
+      gear: {items: imported.gear[player.value]}});
+  }
   const settings = byID("settings").value.trim();
   if (!character && !settings) {
     setStatus(runStatus, "Add a character export or full WoWSims JSON.", true);
@@ -215,7 +293,8 @@ form.addEventListener("submit", async (event) => {
   }));
   data.set("export", character);
   data.set("settings", settings);
-  data.set("log", logFile);
+  if (imported) data.set("import", imported.key);
+  else data.set("log", logFile);
   try {
     const result = await request("/api/analyze", data, controller.signal);
     if (controller.signal.aborted) return;

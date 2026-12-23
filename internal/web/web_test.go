@@ -16,6 +16,7 @@ import (
 	"rotationtutor/internal/combatlog"
 	"rotationtutor/internal/forever"
 	"rotationtutor/internal/tutor"
+	"rotationtutor/internal/wcl"
 
 	"go.uber.org/fx"
 )
@@ -48,7 +49,7 @@ func TestHTTPWorkflowWithFx(t *testing.T) {
 	var handler *Handler
 	app := fx.New(fx.NopLogger,
 		fx.Supply(fx.Annotate(engine, fx.As(new(tutor.Simulator)))),
-		fx.Provide(combatlog.NewReader, forever.NewCatalog, NewHandler,
+		fx.Provide(combatlog.NewReader, forever.NewCatalog, NewHandler, fx.Annotate(wcl.NewClient, fx.As(new(Importer))),
 			fx.Annotate(tutor.NewService, fx.ParamTags("", "", `group:"tutors"`)),
 			fx.Annotate(coaches.DPS, fx.ResultTags(`group:"tutors"`)),
 			fx.Annotate(coaches.Rotation, fx.ResultTags(`group:"tutors"`)),
@@ -137,7 +138,7 @@ func TestRealForeverWorkflow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(reader, service, catalog)
+	handler := NewHandler(reader, service, catalog, wcl.NewClient())
 	report := submit(t, handler, fixture(t, "sparse.txt"), fixture(t, "rogue.json"), nil, "observed", "")
 	if report.Benchmark < 100 || report.Iterations != 100 {
 		t.Fatalf("unexpected benchmark %.2f with %d iterations", report.Benchmark, report.Iterations)
@@ -188,7 +189,7 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(reader, service, catalog)
+	handler := NewHandler(reader, service, catalog, wcl.NewClient())
 	settings := []byte(`{
 		"player":{"class":"ClassRogue","race":"RaceOrc","talentsString":"005320012-320002-025210231321101151",
 			"rotation":{"type":"TypeSimple","simple":{"specRotationJson":"{\"useSliceAndDice\":false}"}},
@@ -284,5 +285,35 @@ func TestRejectForeignOrigin(t *testing.T) {
 	handler.ServeHTTP(response, req)
 	if response.Code != http.StatusForbidden {
 		t.Fatalf("got %d", response.Code)
+	}
+}
+
+func TestImportedTea(t *testing.T) {
+	sim := &fakeSimulator{}
+	service, err := tutor.NewService(combatlog.NewReader(), sim, []tutor.Analyzer{coaches.DPS()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	player := combatlog.Unit{GUID: "Player-WCL-10", Name: "Rogue"}
+	boss := combatlog.Unit{GUID: "Creature-WCL-6-1", Name: "Boss"}
+	data := &wcl.Import{
+		Encounter: combatlog.Encounter{Index: 2, Seconds: 87, Players: []combatlog.Unit{player}, Targets: []combatlog.Unit{boss}},
+		Events: []combatlog.Event{
+			{Kind: "SPELL_CAST_SUCCESS", Source: player.GUID, Target: player.GUID, Name: "Restore Energy", ID: 9512},
+			{Kind: "SWING_DAMAGE", Source: player.GUID, Target: boss.GUID, Name: "Melee", Amount: 8700},
+		},
+	}
+	h := &Handler{tutor: service, imports: []cachedImport{{Key: "example", Import: data}}}
+	for range 2 {
+		r, err := h.analyzeImport(context.Background(), strings.NewReader("example"), tutor.Options{Player: player.GUID, Encounter: 2}, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.ActualDPS != 100 || len(r.Timeline.Raid.Casts) != 1 || r.Timeline.Raid.Casts[0].Entity.ItemID != 7676 || r.Timeline.Raid.Casts[0].Name != "Thistle Tea" {
+			t.Fatal(r.Timeline.Raid)
+		}
+		if len(sim.input.Actual["Thistle Tea"].Casts) != 1 {
+			t.Fatal("missing tea use")
+		}
 	}
 }

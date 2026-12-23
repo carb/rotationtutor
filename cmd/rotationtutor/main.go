@@ -8,6 +8,7 @@ import (
 	"rotationtutor/internal/combatlog"
 	"rotationtutor/internal/forever"
 	"rotationtutor/internal/tutor"
+	"rotationtutor/internal/wcl"
 	"rotationtutor/internal/web"
 
 	"go.uber.org/fx"
@@ -27,6 +28,7 @@ func main() {
 			fx.Annotate(coaches.Cooldowns, fx.ResultTags(`group:"tutors"`)),
 			fx.Annotate(coaches.Execution, fx.ResultTags(`group:"tutors"`)),
 			forever.NewCatalog,
+			fx.Annotate(wcl.NewClient, fx.As(new(web.Importer))),
 			web.NewHandler,
 		),
 		fx.Invoke(web.Run),

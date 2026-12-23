@@ -73,7 +73,11 @@ func raidTimeline(pull combatlog.Pull, target string, dps float64) TimelineTrack
 			track.AddDamage(at, e.Amount)
 		}
 		if e.Kind == "SPELL_CAST_SUCCESS" && e.Name != "" {
-			cast := TimelineCast{At: at, Name: e.Name, Entity: Entity{SpellID: e.ID}}
+			name, entity := castIdentity(e.ID, e.Name)
+			cast := TimelineCast{At: at, Name: name, Entity: entity}
+			if e.InfoGUID == pull.Player.GUID && e.Target == target {
+				cast.Points, cast.MaxPoints = e.Points, e.MaxPoints
+			}
 			if e.InfoGUID == pull.Player.GUID && e.MaxPower > 0 {
 				if e.PowerName == "CP" {
 					if e.Target == target {

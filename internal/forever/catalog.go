@@ -168,7 +168,11 @@ func (c *Catalog) Tooltip(kind string, id int32) (Tooltip, bool) {
 		if description != "Unknown" {
 			entry.Details = append(entry.Details, description)
 		}
-		entry.Details = append(entry.Details, itemEffects(consumable.ItemEffects)...)
+		if id == 7676 {
+			entry.Details = append(entry.Details, "Restores 100 energy · 5 min cooldown")
+		} else {
+			entry.Details = append(entry.Details, itemEffects(consumable.ItemEffects)...)
+		}
 		if note := poisonNotes[id]; note != "" {
 			entry.Details = append(entry.Details, note)
 		}

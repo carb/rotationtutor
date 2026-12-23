@@ -19,11 +19,13 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"rotationtutor/internal/combatlog"
 	"rotationtutor/internal/forever"
 	"rotationtutor/internal/tutor"
+	"rotationtutor/internal/wcl"
 
 	"go.uber.org/fx"
 )
@@ -42,14 +44,21 @@ type Config struct {
 	Port string
 }
 
-type Handler struct {
-	log     *combatlog.Reader
-	tutor   *tutor.Service
-	catalog *forever.Catalog
+type Importer interface {
+	Import(context.Context, string) (*wcl.Import, error)
 }
 
-func NewHandler(reader *combatlog.Reader, service *tutor.Service, catalog *forever.Catalog) *Handler {
-	return &Handler{log: reader, tutor: service, catalog: catalog}
+type Handler struct {
+	importer Importer
+	mu       sync.Mutex
+	imports  []cachedImport
+	log      *combatlog.Reader
+	tutor    *tutor.Service
+	catalog  *forever.Catalog
+}
+
+func NewHandler(reader *combatlog.Reader, service *tutor.Service, catalog *forever.Catalog, importer Importer) *Handler {
+	return &Handler{log: reader, tutor: service, catalog: catalog, importer: importer}
 }
 
 func (h *Handler) Routes() http.Handler {
@@ -94,6 +103,7 @@ func (h *Handler) Routes() http.Handler {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		writeJSON(w, http.StatusOK, tip)
 	})
+	mux.HandleFunc("POST /api/wcl", h.importReport)
 	mux.HandleFunc("POST /api/encounters", h.encounters)
 	mux.HandleFunc("POST /api/analyze", h.analyze)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -212,20 +222,25 @@ func (h *Handler) analyze(w http.ResponseWriter, r *http.Request) {
 				writeError(w, err)
 				return
 			}
-		case "log":
+		case "log", "import":
 			if err := validate(options, export, settings); err != nil {
 				writeError(w, err)
 				return
 			}
 			ctx, cancel := context.WithTimeout(r.Context(), 4*time.Minute)
 			defer cancel()
-			input, err := logStream(w, part)
-			if err != nil {
-				writeError(w, err)
-				return
+			var report tutor.Report
+			if part.FormName() == "import" {
+				report, err = h.analyzeImport(ctx, part, options, export, settings)
+			} else {
+				input, readErr := logStream(w, part)
+				if readErr != nil {
+					writeError(w, readErr)
+					return
+				}
+				defer input.Close()
+				report, err = h.tutor.Analyze(ctx, input, export, settings, options)
 			}
-			defer input.Close()
-			report, err := h.tutor.Analyze(ctx, input, export, settings, options)
 			if err != nil {
 				writeError(w, err)
 				return

@@ -198,6 +198,14 @@ func makeRequest(input tutor.Input) (*pb.RaidSimRequest, error) {
 	if player.Consumables == nil {
 		player.Consumables = &pb.ConsumesSpec{}
 	}
+	if input.Options.BuffMode != "export" {
+		if len(input.Casts[tutor.RestoreEnergyID]) > 0 && player.Consumables.ConjuredId == 0 {
+			player.Consumables.ConjuredId = tutor.ThistleTeaID
+		}
+		if len(input.Casts[tutor.FrenzySpellID]) > 0 && player.Consumables.OffensivePotId == 0 {
+			player.Consumables.OffensivePotId = tutor.FrenzyPotionID
+		}
+	}
 	if input.Options.MainPoison != 0 {
 		player.Consumables.MhWeaponImbueId = input.Options.MainPoison
 	}
@@ -301,11 +309,25 @@ func applyAddon(unmarshal protojson.UnmarshalOptions, player *pb.Player, data []
 	}
 	if addon.Gear.Items != nil {
 		gear := &pb.EquipmentSpec{}
-		for _, row := range addon.Gear.Items {
+		for slot, row := range addon.Gear.Items {
 			item := &pb.ItemSpec{}
 			if string(row) != "null" {
 				if err := unmarshal.Unmarshal(row, item); err != nil {
 					return fmt.Errorf("invalid addon gear entry: %w", err)
+				}
+			}
+			// WCL supplies enchant effect IDs separately from the permanent enchant.
+			if slot == int(pb.ItemSlot_ItemSlotMainHand) || slot == int(pb.ItemSlot_ItemSlotOffHand) {
+				var weapon struct{ TemporaryEnchant int32 }
+				if json.Unmarshal(row, &weapon) == nil && weapon.TemporaryEnchant == 1643 {
+					if player.Consumables == nil {
+						player.Consumables = &pb.ConsumesSpec{}
+					}
+					if slot == int(pb.ItemSlot_ItemSlotMainHand) {
+						player.Consumables.MhImbueId = 12404
+					} else {
+						player.Consumables.OhImbueId = 12404
+					}
 				}
 			}
 			gear.Items = append(gear.Items, item)
@@ -469,6 +491,12 @@ func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.C
 			sample.DPS += target.Damage / iter / result.AvgIterationDuration
 		}
 		if sample.ItemID > 0 {
+			switch sample.ItemID {
+			case tutor.ThistleTeaID:
+				sample.LogIDs = append(sample.LogIDs, tutor.RestoreEnergyID)
+			case tutor.FrenzyPotionID:
+				sample.LogIDs = append(sample.LogIDs, tutor.FrenzySpellID)
+			}
 			if item := core.GetItemByID(sample.ItemID); item != nil {
 				for _, effect := range item.ItemEffects {
 					if effect.GetOnUse() != nil && effect.BuffId > 0 {

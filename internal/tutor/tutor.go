@@ -231,6 +231,14 @@ type Report struct {
 }
 
 func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings []byte, options Options) (Report, error) {
+	pull, err := s.log.Read(ctx, log, options.Encounter, options.Player)
+	if err != nil {
+		return Report{}, err
+	}
+	return s.AnalyzePull(ctx, pull, export, settings, options)
+}
+
+func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, settings []byte, options Options) (Report, error) {
 	profile := options.Profile
 	if profile == "" {
 		profile = DefaultProfile
@@ -238,10 +246,6 @@ func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings [
 	analyzer := s.analyzers[profile]
 	if analyzer == nil {
 		return Report{}, fmt.Errorf("unknown tutor profile %q", profile)
-	}
-	pull, err := s.log.Read(ctx, log, options.Encounter, options.Player)
-	if err != nil {
-		return Report{}, err
 	}
 	target, bossDamage, allDamage, err := selectTarget(pull, options.Target)
 	if err != nil {
@@ -257,7 +261,7 @@ func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings [
 		if event.At < 0 || event.At.Seconds() > pull.Seconds || event.Source != pull.Player.GUID {
 			continue
 		}
-		name := event.Name
+		name, _ := castIdentity(event.ID, event.Name)
 		if name == "" {
 			continue
 		}

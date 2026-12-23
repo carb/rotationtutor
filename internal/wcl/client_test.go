@@ -1,0 +1,86 @@
+package wcl
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+type transport func(*http.Request) (*http.Response, error)
+
+func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestImport(t *testing.T) {
+	calls := 0
+	c := NewClient()
+	c.credentials = func() (credentials, error) { return credentials{"id", "secret"}, nil }
+	c.http.Transport = transport(func(req *http.Request) (*http.Response, error) {
+		calls++
+		var body string
+		if req.URL.Host != "www.warcraftlogs.com" {
+			t.Fatal("unexpected destination")
+		}
+		if calls == 1 {
+			id, secret, ok := req.BasicAuth()
+			if !ok || id != "id" || secret != "secret" || req.URL.Path != "/oauth/token" {
+				t.Fatal("invalid token request")
+			}
+			body = `{"access_token":"test-token"}`
+		} else {
+			if req.Header.Get("Authorization") != "Bearer test-token" {
+				t.Fatal("missing bearer token")
+			}
+			var input struct {
+				Variables struct {
+					Code         string
+					Fight, Start int
+				}
+			}
+			if err := json.NewDecoder(req.Body).Decode(&input); err != nil {
+				t.Fatal(err)
+			}
+			if input.Variables.Fight != 2 || input.Variables.Code != "1234567890abcdef" {
+				t.Fatal("incorrect fight selection")
+			}
+			switch calls {
+			case 2:
+				body = `{"fights":[{"id":2,"name":"Boss","startTime":5000,"endTime":15000,"friendlyPlayers":[10,11],"enemyNPCs":[{"id":6}]}],"masterData":{"actors":[{"id":11,"type":"Player","subType":"Mage"},{"id":10,"name":"Test","type":"Player","subType":"Rogue"},{"id":6,"name":"Boss","type":"NPC"}],"abilities":[{"gameID":11275,"name":"Rupture (Rank 6)"}]}}`
+			case 3:
+				if input.Variables.Start != 5000 {
+					t.Fatal("wrong start")
+				}
+				body = `{"events":{"data":[{"type":"combatantinfo","sourceID":10,"expansion":"forever","talentTree":[{"id":130451,"rank":5},{"id":137864,"rank":1}],"gear":[{"id":1},{},{},{},{},{},{},{},{},{},{},{},{},{},{"id":9},{"id":10,"permanentEnchant":1900}]},{"timestamp":6000,"sourceID":10,"targetID":6,"type":"cast","abilityGameID":11275,"classResources":[{"type":3,"amount":75,"max":100},{"type":4,"amount":5,"max":5}]}],"nextPageTimestamp":7000}}`
+			case 4:
+				if input.Variables.Start != 7000 {
+					t.Fatal("missed continuation")
+				}
+				body = `{"events":{"data":[{"timestamp":7200,"sourceID":11,"targetID":6,"type":"applydebuff","abilityGameID":11597},{"timestamp":8000,"sourceID":10,"targetID":6,"type":"damage","abilityGameID":11275,"tick":true,"amount":240}],"nextPageTimestamp":null}}`
+			default:
+				t.Fatal("unexpected request")
+			}
+			body = fmt.Sprintf(`{"data":{"reportData":{"report":%s}}}`, body)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	data, err := c.Import(context.Background(), "https://forever.warcraftlogs.com/reports/1234567890abcdef?fight=2&position=13678&type=damage-done&source=10&view=timeline")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data.Player != "Player-WCL-10" || len(data.Encounter.Players) != 1 || data.Encounter.Seconds != 10 || data.Gear[data.Player][14].Enchant != 1900 || data.Talents[data.Player] != "005--000000000000000001" {
+		t.Fatal("wrong build or fight", data)
+	}
+	if len(data.Events) != 3 || data.Events[0].Energy != 75 || data.Events[0].Points != 5 || data.Events[0].Name != "Rupture" || data.Events[1].Aura != "DEBUFF" || data.Events[2].Amount != 240 || data.Events[2].At.Seconds() != 3 {
+		t.Fatal(data.Events)
+	}
+}
+func TestRejectInvalidLinks(t *testing.T) {
+	for _, raw := range []string{"https://forever.warcraftlogs.com.evil.example/reports/1234567890abcdef?fight=2", "https://forever.warcraftlogs.com/reports/1234567890abcdef?fight=all"} {
+		if _, err := parseLink(raw); err == nil {
+			t.Fatal(raw)
+		}
+	}
+}

@@ -28,10 +28,25 @@
               <small>.txt or .gz</small>
               <input type="file" id="log" accept=".txt,.log,.gz,text/plain,application/gzip">
             </label>
+            <div class="wcl-row">
+              <input id="wclURL" type="url" placeholder="Warcraft Logs fight URL" aria-label="Warcraft Logs fight URL" spellcheck="false">
+              <button type="button" id="importWCL">Import</button>
+            </div>
             <p id="logStatus" class="status" aria-live="polite"></p>
           </section>
           <section aria-labelledby="character-heading">
             <h2 id="character-heading">WoWSims</h2>
+            <div id="reportBuild" hidden>
+              <label><input type="checkbox" id="useGear"> Report gear</label>
+              <div class="wcl-row" id="buildFields">
+                <select id="race" aria-label="Rogue race">
+                  <option value="">Race</option>
+                  <option>Orc</option><option>Undead</option><option>Troll</option><option>Human</option>
+                  <option>Dwarf</option><option>Gnome</option><option>Night Elf</option>
+                </select>
+                <input id="talents" aria-label="Rogue talents" placeholder="Talent string" spellcheck="false">
+              </div>
+            </div>
             <div class="export-head">
               <label for="export">Addon JSON</label>
               <label class="file-button">Load JSON<input type="file" id="exportFile" aria-label="Load addon JSON" accept=".json,.txt,application/json,text/plain"></label>
