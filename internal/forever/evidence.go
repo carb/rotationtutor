@@ -30,6 +30,9 @@ func configureObserved(req *pb.RaidSimRequest, input tutor.Input, model *tutor.M
 		c.ExtraIds = append(c.ExtraIds, 12217)
 		addItem(12217, "Damage")
 	}
+	if item, source := prepullPotion(req, input); item != 0 {
+		addItem(item, source)
+	}
 	if input.Options.BuffMode == "raid" {
 		for _, id := range input.RaidHints {
 			// Don't replace measured partial uptime with a permanent aura.

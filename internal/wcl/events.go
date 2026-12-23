@@ -65,14 +65,15 @@ type Item struct {
 	Enchant   int `json:"enchant,omitempty"`
 }
 type Import struct {
-	Races     map[string]string   `json:"races"`
-	RaidHints []int32             `json:"-"`
-	Talents   map[string]string   `json:"talents"`
-	Encounter combatlog.Encounter `json:"encounter"`
-	Player    string              `json:"player"`
-	Gear      map[string][]Item   `json:"gear"`
-	Code      string              `json:"code"`
-	Events    []combatlog.Event   `json:"-"`
+	PotionEvents map[string][]combatlog.Event `json:"-"`
+	Races        map[string]string            `json:"races"`
+	RaidHints    []int32                      `json:"-"`
+	Talents      map[string]string            `json:"talents"`
+	Encounter    combatlog.Encounter          `json:"encounter"`
+	Player       string                       `json:"player"`
+	Gear         map[string][]Item            `json:"gear"`
+	Code         string                       `json:"code"`
+	Events       []combatlog.Event            `json:"-"`
 }
 
 type builder struct {

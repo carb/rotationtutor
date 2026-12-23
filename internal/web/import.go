@@ -60,7 +60,7 @@ func (h *Handler) analyzeImport(ctx context.Context, part io.Reader, options tut
 	}
 	for _, player := range data.Encounter.Players {
 		if player.GUID == options.Player {
-			pull := combatlog.Pull{FromReport: true, RaidHints: data.RaidHints, Encounter: data.Encounter, Player: player, Events: data.Events, Advanced: true}
+			pull := combatlog.Pull{PotionEvents: data.PotionEvents[player.GUID], FromReport: true, RaidHints: data.RaidHints, Encounter: data.Encounter, Player: player, Events: data.Events, Advanced: true}
 			return h.tutor.AnalyzePull(ctx, pull, export, settings, options)
 		}
 	}

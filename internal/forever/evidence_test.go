@@ -50,12 +50,8 @@ func TestRaidEvidence(t *testing.T) {
 	}
 }
 
-func TestChillhowlEffects(t *testing.T) {
-	engine, err := NewEngine()
-	if err != nil {
-		t.Fatal(err)
-	}
-	input := tutor.Input{FromReport: true, Duration: 87.133, Target: combatlog.Unit{NPCID: 259867, Name: "Chillhowl"},
+func chillhowlInput() tutor.Input {
+	return tutor.Input{FromReport: true, Duration: 87.133, Target: combatlog.Unit{NPCID: 259867, Name: "Chillhowl"},
 		Export: []byte(`{
  "race": "Gnome",
  "talents": "005302011-320003-005230231321101151",
@@ -133,6 +129,14 @@ func TestChillhowlEffects(t *testing.T) {
 		DamageSpells: map[int32]bool{11354: true, 11337: true, 10610: true, 15851: true},
 		Raid:         tutor.TimelineTrack{DPS: 1279.8, Casts: []tutor.TimelineCast{{At: 2, Name: "Hemorrhage", Entity: tutor.Entity{SpellID: 16511}}}},
 	}
+}
+
+func TestChillhowlEffects(t *testing.T) {
+	engine, err := NewEngine()
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := chillhowlInput()
 	req, err := makeRequest(input)
 	if err != nil {
 		t.Fatal(err)

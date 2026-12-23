@@ -107,8 +107,8 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 			}
 		}
 	}
-	if request.Encounter.Targets[0].MobType == pb.MobType_MobTypeBeast {
-		model.Inputs = append(model.Inputs, tutor.SimInput{Name: input.Target.Name, Source: "Beast"})
+	if mob := request.Encounter.Targets[0].MobType; mob != pb.MobType_MobTypeUnknown {
+		model.Inputs = append(model.Inputs, tutor.SimInput{Name: input.Target.Name, Source: strings.TrimPrefix(mob.String(), "MobType")})
 	}
 	model.Without = map[string]float64{}
 	player := request.Raid.Parties[0].Players[0]
@@ -257,8 +257,12 @@ func makeRequest(input tutor.Input) (*pb.RaidSimRequest, error) {
 		target := core.FreshDefaultTargetConfig()
 		target.Name = input.Target.Name
 		// https://www.wowhead.com/forever/npc=259867/chillhowl
-		if input.Target.NPCID == 259867 {
+		// Khalith the Dreadspinner and Broodweaver Arrax share the Beast bonuses.
+		switch input.Target.NPCID {
+		case 259867, 259902, 271308:
 			target.MobType = pb.MobType_MobTypeBeast
+		case 259913: // Umbrinoth
+			target.MobType = pb.MobType_MobTypeDemon
 		}
 		target.TankIndex = -1
 		target.MinBaseDamage = 0

@@ -211,6 +211,9 @@ func (c *Client) Import(ctx context.Context, raw string) (*Import, error) {
 		}
 		next := response.Events.NextPageTimestamp
 		if next == nil || *next > fight.EndTime {
+			if builder.spells[1252559] != "" || builder.spells[11406] != "" {
+				builder.loadPotionEvents(ctx, c, token, link.code)
+			}
 			return builder.finish()
 		}
 		if *next <= start {

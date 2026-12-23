@@ -90,6 +90,7 @@ type Model struct {
 }
 
 type Input struct {
+	PotionEvents []combatlog.Event
 	FromReport   bool
 	RaidHints    []int32
 	DamageSpells map[int32]bool
@@ -266,7 +267,7 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 		return Report{}, err
 	}
 	input := Input{
-		FromReport: pull.FromReport, RaidHints: pull.RaidHints, DamageSpells: map[int32]bool{}, PoisonHands: poisonHands(pull, target.GUID),
+		PotionEvents: pull.PotionEvents, FromReport: pull.FromReport, RaidHints: pull.RaidHints, DamageSpells: map[int32]bool{}, PoisonHands: poisonHands(pull, target.GUID),
 		Export: export, Settings: settings, Options: options,
 		Duration: pull.Seconds, Target: target, Auras: collectAuras(pull, target.GUID),
 		Actual: map[string]Observed{}, Casts: map[int32][]float64{},

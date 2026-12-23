@@ -34,7 +34,9 @@ For boss stats, consumables, or a custom rotation, load the full **Export → JS
 
 - **Observed** uses sustained aura evidence (90% coverage, 80% for Gift of Arthas), casts and damage procs. Windfury and Chili damage enable their effects for the simulation. Poison ranks come from damage. Hand assignment uses poison applications near hand-specific hits, with Deadly on the main hand as the fallback for an ambiguous Deadly and Instant pair. Explicit hand selections take priority.
 - **Raid estimate** is the Warcraft Logs default. It adds plausible buffs when both the provider class appears in the fight and the ability appears in report-wide metadata. This cannot establish which player received a buff or its uptime. The shared attack power food aura is treated as 40 AP. **Auras** lists inferred inputs separately from measured uptime. Gear procs roll independently in WoWSims.
-- **WoWSims JSON** keeps the full export's buff configuration. Set the encounter in that export for custom boss stats. The default encounter recognizes Chillhowl (NPC 259867) as a Beast.
+- **WoWSims JSON** keeps the full export's buff configuration. Set the encounter in that export for custom boss stats. The default encounter treats Chillhowl, Khalith and Broodweaver Arrax as Beasts and Umbrinoth as a Demon.
+
+Warcraft Logs imports check five minutes before and after the pull for the selected Rogue’s Beast and Demon Slaying potions. **Observed** accepts a recorded pre-pull cast or gain. **Raid estimate** also estimates a missing cast from the removal time and spell duration. An early cancellation can make this wrong. The [cross-fight audit](docs/chillhowl.md) covers the timing and exclusions.
 
 **Timeline** plots the sampled DPS distribution. The marker percentile is the fraction strictly below the log. The example uses a median run when that beats the log, otherwise the lower median of runs above the log. If none are higher it shows P90. The optimizer keeps its separate near-mean reference.
 

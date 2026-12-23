@@ -55,8 +55,9 @@ type Event struct {
 }
 
 type Pull struct {
-	FromReport bool
-	RaidHints  []int32
+	PotionEvents []Event
+	FromReport   bool
+	RaidHints    []int32
 	Encounter
 	Events   []Event
 	Dropped  int

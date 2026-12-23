@@ -2,7 +2,27 @@
 
 [Report 71nHzpNrGLbtMKkw, fight 2, source 10](https://forever.warcraftlogs.com/reports/71nHzpNrGLbtMKkw?fight=2&source=10&type=damage-done&view=timeline) covers 87.133 seconds. The import used the report's gear and talents, Gnome from Eureka!, and Raid estimate. Raid-wide effects and food strength remain estimates. The benchmark uses WoWSims Forever 40c1345b and the Rogue preset. The encounter has one continuously available Beast target.
 
-## Sampling
+## Cross-fight potion audit
+
+The original sample below missed a pre-pull consumable. The updated **Raid estimate** benchmark is **1,214.50 DPS** (SD 54.04). Of 5,000 runs with the same starting seed, 564 reached the logged DPS. The 160-run schedule replay averaged 1,141.37 DPS (SD 57.35). These are different experiments. The preset chooses its rotation, while replay attempts the logged casts.
+
+Warcraft Logs recorded source 10 losing Potion of Beast Slaying (1252559) at report time 4,407,747 ms during [fight 4](https://forever.warcraftlogs.com/reports/71nHzpNrGLbtMKkw?fight=4&source=10&type=auras). Chillhowl started at 4,243,432 ms. Subtracting the spell’s 300 seconds gives an estimated cast at −135.685 s, before the report’s first recorded fight. The actual gain is absent. The 120 s shared cooldown would have ended before Major Frenzy at +1.378 s. The sim trace confirms both item casts and separate Beast contributions of 90 AP from Wild God’s Favor and 180 AP from the potion. No flat AP offset is applied.
+
+| Fight | Evidence for source 10 | Inferred cast relative to pull |
+|---|---|---:|
+| 2 Chillhowl | Beast removal at +164.315 s, 77.182 s after kill | −135.685 s |
+| 9 Khalith | Other players used Beast. No matching gain or removal for this Rogue | None |
+| 15 Well of Sorrow, 36 Amethrax | No matching slaying potion | None |
+| [67 Umbrinoth](https://forever.warcraftlogs.com/reports/71nHzpNrGLbtMKkw?fight=67&source=10&type=auras) | Demon active at pull, removal +14.511 s | −285.489 s |
+| [71 Umbrinoth](https://forever.warcraftlogs.com/reports/71nHzpNrGLbtMKkw?fight=71&source=10&type=auras) | Demon active at pull, removal +178.060 s | −121.940 s |
+
+The two Demon Slaying removals independently test the same 180 AP effect. Normal Garrote ticks went from 255 to 244 and 268 to 257 respectively, close to the simulated 10.43 decrease. Nearby cast AP stayed at 2,125 and 2,145 respectively. On fight 71 normal full-stack Deadly Poison IV went from 227 to 214, compared with an expected drop of 11.75. These are rounded individual hits.
+
+Outside Major Frenzy and Holy Strength, normal Garrote and full-stack Deadly Poison IV on Chillhowl were 272–273 and 232–233. The updated sim gives 271.12 and 231.14. On fights 15 and 36, with Wild God’s Favor swapped out, the log shows 256–257 and 214–215. Removing the two Beast contributions predicts 255.48 and 213.52. Fight 9 resembles Chillhowl, but damage alone cannot establish potion use. The small residual is unresolved. A separate Elixir of Minor Force test left both simulated ticks unchanged.
+
+Removal timing assumes natural expiry. The importer skips death-associated estimates, conflicting Major Frenzy cooldowns, missing or truncated surrounding pages, and other players’ events. For a removal after the fight it also requires a logged Major Frenzy use. A manual cancellation or unrecorded reapplication remains possible. Only these two slaying potions have this reconstruction.
+
+## Original sampling before potion reconstruction
 
 I ran 5,000 iterations starting at seed 12407, then ran all 5,000 seeds separately and checked each DPS against the original sample. All matched. The comparison below uses aggregate action metrics, resource gains and first-iteration debug logs. The mean was 1,145.66 DPS with SD 51.40. The pull dealt 111,512 damage, or 1,279.79 DPS. Of the simulations, 4,962 fell below it, and 38 exceeded it. This percentile describes the preset with these inputs. Selecting a record pull introduces selection bias.
 
