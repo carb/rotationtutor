@@ -21,22 +21,32 @@ type TimelineCast struct {
 	Entity    Entity  `json:"entity"`
 }
 
+// ResourceSample is an observed balance, never an estimate from gain events.
+type ResourceSample struct {
+	At       float64 `json:"at"`
+	Resource string  `json:"resource"`
+	Power    float64 `json:"power"`
+	MaxPower int     `json:"maxPower"`
+}
 type TimelineTrack struct {
-	Events []TraceEvent   `json:"events,omitempty"`
-	DPS    float64        `json:"dps"`
-	Casts  []TimelineCast `json:"casts"`
+	Pool   []ResourceSample `json:"pool,omitempty"`
+	Events []TraceEvent     `json:"events,omitempty"`
+	DPS    float64          `json:"dps"`
+	Casts  []TimelineCast   `json:"casts"`
 	// Damage totals use the same five-second buckets for both sources.
 	Damage []float64 `json:"damage"`
 }
 
 type Replay struct {
-	Spread       float64        `json:"spread"`
-	Mismatch     bool           `json:"mismatch,omitempty"`
-	Schedule     []TimelineCast `json:"schedule"`
-	DPS          float64        `json:"dps"`
-	Iterations   int            `json:"iterations"`
-	Casts        []TimelineCast `json:"casts"`
-	Alternatives []Alternative  `json:"alternatives"`
+	Pool         []ResourceSample `json:"pool,omitempty"`
+	Events       []TraceEvent     `json:"events,omitempty"`
+	Spread       float64          `json:"spread"`
+	Mismatch     bool             `json:"mismatch,omitempty"`
+	Schedule     []TimelineCast   `json:"schedule"`
+	DPS          float64          `json:"dps"`
+	Iterations   int              `json:"iterations"`
+	Casts        []TimelineCast   `json:"casts"`
+	Alternatives []Alternative    `json:"alternatives"`
 }
 
 type Alternative struct {
@@ -68,12 +78,16 @@ func (t *TimelineTrack) AddDamage(at, amount float64) {
 func raidTimeline(pull combatlog.Pull, target string, dps float64) TimelineTrack {
 	track := NewTimelineTrack(pull.Seconds)
 	track.DPS = dps
-	if pull.FromReport {
-		track.Events = raidEvents(pull, target)
-	}
+	track.Events = raidEvents(pull, target)
 	for _, e := range pull.Events {
 		at := e.At.Seconds()
-		if e.Source != pull.Player.GUID || at < 0 || at > pull.Seconds {
+		if at < 0 || at > pull.Seconds {
+			continue
+		}
+		if e.InfoGUID == pull.Player.GUID && e.MaxPower > 0 && e.PowerName != "CP" && e.PowerName != "" {
+			track.Pool = append(track.Pool, ResourceSample{At: at, Resource: e.PowerName, Power: float64(e.Power), MaxPower: e.MaxPower})
+		}
+		if e.Source != pull.Player.GUID {
 			continue
 		}
 		if e.Target == target {

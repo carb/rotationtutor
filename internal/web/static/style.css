@@ -270,9 +270,36 @@ a.entity:hover, a.entity:focus-visible { background: transparent; color: var(--g
 .cast-marker.affected .entity img { border-color: #ffaf9b; }
 .cast-marker.affected::after { content: "›"; color: #ffaf9b; position: absolute; left: -11px; font-size: 1rem; }
 
-.cast-power { display: grid; gap: 1px; color: var(--gold); min-width: 31px; }
-.cast-power small { font-size: .65rem; line-height: 1.15; }
-.cast-power small + small { color: #c3c6cd; }
+.timeline-mode { display: grid; }
+.timeline-mode button { padding: 3px 4px; min-height: 23px; color: var(--muted); background: transparent; font-size: .7rem; border: 1px solid transparent; }
+.timeline-mode button[aria-pressed="true"] { color: var(--text); background: #383a40; border-color: #575961; }
+.timeline-mode button:hover { color: white; }
+.timeline-scroll [data-resource="Energy"] { --pool: #ffda55; }
+.timeline-scroll [data-resource="Mana"] { --pool: #6fb2ff; }
+.timeline-scroll [data-resource="Rage"] { --pool: #ff7676; }
+.timeline-scroll:not([data-mode="DPS"]) .damage-band, .pool-band { display: none; }
+.timeline-scroll[data-mode="Energy"] .pool-band[data-resource="Energy"],
+.timeline-scroll[data-mode="Mana"] .pool-band[data-resource="Mana"],
+.timeline-scroll[data-mode="Rage"] .pool-band[data-resource="Rage"] { display: flex; }
+.pool-band {
+  position: absolute;
+  left: 15px;
+  right: 0;
+  align-items: center;
+  justify-content: flex-end;
+  background: linear-gradient(to right, color-mix(in srgb, var(--pool) 16%, transparent) var(--fill), transparent var(--fill));
+
+  color: var(--pool);
+  font-size: .8rem;
+  padding-right: 4px;
+}
+.pool-band small { position: absolute; right: 3px; transform: translateY(-50%); line-height: 1; }
+.combo-dots { display: inline-flex; gap: 1px; align-items: center; }
+.combo-dots i { width: 6px; height: 6px; border-radius: 50%; background: #25191a; box-shadow: inset 0 0 0 1px #925656; }
+.combo-dots .filled { background: #ff4141; box-shadow: inset 0 1px #ff9595, 0 0 0 1px #4c1111; }
+.resource-gain { gap: 3px; color: var(--pool, #ffb1a7); }
+.resource-gain .entity.icon-only img { width: 19px; height: 19px; border-color: currentColor; box-shadow: none; }
+.resource-gain b { font-size: .71rem; text-shadow: 0 1px 2px #000; }
 .wcl-row { display: flex; gap: .4rem; margin: .45rem 0; }
 .wcl-row input { min-width: 0; flex: 1; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); padding: .4rem; }
 .wcl-row select { width: 7rem; margin: 0; }

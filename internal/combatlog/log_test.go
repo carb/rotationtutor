@@ -50,3 +50,14 @@ func TestBuildPerSegment(t *testing.T) {
 		t.Fatal(pulls, err)
 	}
 }
+
+func TestEnergize(t *testing.T) {
+	row := strings.Split("SPELL_ENERGIZE,Player-1-a,Rogue,0,0,Player-1-a,Rogue,0,0,27788,Rogue Armor Energize,1,20,3,3,0", ",")
+	e, _, ok := parseEvent(row, 0, true)
+	if !ok || e.Kind != "RESOURCE_GAIN" || e.Gain != 17 || e.GainResource != "Energy" {
+		t.Fatal(e)
+	}
+	if _, _, ok := parseEvent(row[:13], 0, true); ok {
+		t.Fatal("accepted truncated gain")
+	}
+}

@@ -107,7 +107,21 @@ func TestAttackPowerAndResources(t *testing.T) {
 	b.add(event{SourceID: 10, TargetID: 10, Type: "resourcechange", AbilityGameID: 27788, ResourceChangeType: 3, ResourceChange: 20, Waste: 3})
 	b.add(event{SourceID: 10, TargetID: 10, Type: "resourcechange", AbilityGameID: 14157, ResourceChangeType: 4, ResourceChange: 1})
 	rows := b.result.Events
-	if len(rows) != 4 || rows[0].AttackPower != 2145 || rows[1].AttackPower != 0 || rows[1].Outcome != "Crit" || rows[2].Gain != 17 || rows[2].Amount != 0 || rows[3].PowerName != "CP" {
+	if len(rows) != 4 || rows[0].AttackPower != 2145 || rows[1].AttackPower != 0 || rows[1].Outcome != "Crit" || rows[2].Gain != 17 || rows[2].Amount != 0 || rows[3].GainResource != "CP" {
+		t.Fatal(rows)
+	}
+}
+
+func TestResourceOwner(t *testing.T) {
+	b := builder{result: &Import{}, rogues: map[int]bool{10: true}, targets: map[string]bool{}, enemies: map[int]string{6: "Boss"}}
+	e := event{SourceID: 10, TargetID: 6, Type: "cast", AbilityGameID: 1, ResourceActor: 1}
+	e.ClassResources = append(e.ClassResources, struct{ Type, Amount, Max int }{1, 370, 1000})
+	b.add(e)
+	e.ResourceActor = 2
+	b.add(e)
+	b.add(event{SourceID: 12, TargetID: 10, Type: "resourcechange", AbilityGameID: 99, ResourceChangeType: 0, ResourceChange: 80})
+	rows := b.result.Events
+	if len(rows) != 3 || rows[0].PowerName != "Rage" || rows[0].Power != 37 || rows[1].MaxPower != 0 || rows[2].GainResource != "Mana" {
 		t.Fatal(rows)
 	}
 }

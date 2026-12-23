@@ -55,6 +55,7 @@ type Event struct {
 	InfoGUID          string
 	Energy, MaxEnergy int
 	PowerName         string
+	GainResource      string
 	Power, MaxPower   int
 	Points, MaxPoints int
 }
@@ -401,6 +402,34 @@ func parseEvent(row []string, at time.Duration, modern bool) (Event, bool, bool)
 	}
 
 	switch e.Kind {
+	case "SPELL_ENERGIZE", "SPELL_PERIODIC_ENERGIZE":
+		// Modern suffix: amount, over-energize, power type, [alternate power].
+		if prefix != 12 {
+			return e, false, false
+		}
+		width := 0
+		for _, n := range []int{19, 17, 16} {
+			if len(row)-prefix == n+4 || len(row)-prefix == n+3 {
+				width = n
+				break
+			}
+		}
+		offset := prefix + width
+		if !modern || len(row) < offset+3 || len(row) > offset+4 {
+			return e, false, false
+		}
+		if width > 0 {
+			readPower(&e, row, prefix, width)
+		}
+		gain, err := strconv.Atoi(row[offset])
+		waste, err2 := strconv.Atoi(row[offset+1])
+		kind, typeErr := strconv.Atoi(row[offset+2])
+		name := ResourceName(kind)
+		if typeErr != nil || name == "" || err != nil || err2 != nil || gain <= 0 || waste < 0 {
+			return e, false, false
+		}
+		e.Kind, e.Gain, e.GainResource = "RESOURCE_GAIN", max(0, gain-waste), name
+		return e, width > 0, true
 	case "UNIT_DIED", "UNIT_DESTROYED":
 		return e, false, true
 	case "SPELL_CAST_SUCCESS":
@@ -456,16 +485,12 @@ func readPower(e *Event, row []string, prefix, width int) {
 	if width == 19 {
 		power = prefix + 10
 	}
-	switch row[power] {
-	case "0":
-		e.PowerName = "Mana"
-	case "1":
-		e.PowerName = "Rage"
-	case "3":
-		e.PowerName = "Energy"
-	case "4":
-		e.PowerName = "CP"
-	default:
+	kind, err := strconv.Atoi(row[power])
+	if err != nil {
+		return
+	}
+	e.PowerName = ResourceName(kind)
+	if e.PowerName == "" {
 		return
 	}
 	current, err := strconv.Atoi(row[power+1])
@@ -480,5 +505,20 @@ func readPower(e *Event, row []string, prefix, width int) {
 	e.Power, e.MaxPower = current, maximum
 	if e.PowerName == "Energy" {
 		e.Energy, e.MaxEnergy = current, maximum
+	}
+}
+
+func ResourceName(kind int) string {
+	switch kind {
+	case 0:
+		return "Mana"
+	case 1:
+		return "Rage"
+	case 3:
+		return "Energy"
+	case 4:
+		return "CP"
+	default:
+		return ""
 	}
 }

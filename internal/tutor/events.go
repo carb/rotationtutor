@@ -21,15 +21,17 @@ func raidEvents(pull combatlog.Pull, target string) []TraceEvent {
 	var rows []TraceEvent
 	casts := map[int32]combatlog.Event{}
 	for _, e := range pull.Events {
-		if e.Source != pull.Player.GUID || e.At < 0 || e.At.Seconds() > pull.Seconds {
+		if e.At < 0 || e.At.Seconds() > pull.Seconds {
 			continue
 		}
 		row := TraceEvent{At: e.At.Seconds(), Name: e.Name}
 		switch {
-		case e.Kind == "RESOURCE_GAIN":
+		case e.Kind == "RESOURCE_GAIN" && e.Target == pull.Player.GUID:
 			row.Name, row.Entity = castIdentity(e.ID, e.Name)
-			row.Result = e.PowerName
+			row.Result = e.GainResource
 			row.Amount = float64(e.Gain)
+		case !pull.FromReport || e.Source != pull.Player.GUID:
+			continue
 		case e.Target == pull.Player.GUID && (e.ID == 20007 || e.ID == 16551):
 			row.Entity.SpellID = e.ID
 			switch e.Kind {

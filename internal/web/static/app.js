@@ -710,6 +710,10 @@ function placeTooltip(trigger, content) {
   if (content.enchant?.spell?.d) {
     tooltip.append(el("p", wowTooltips.renderTooltipText(content.enchant.spell.d, player), "effect"));
   }
+  const {pool, balance} = trigger.dataset;
+  if (balance && trigger.closest(".timeline-scroll")?.dataset.mode !== pool) {
+    tooltip.append(el("p", balance, "context"));
+  }
   if (context) tooltip.append(el("p", context, "context"));
   tooltip.hidden = false;
   const rect = trigger.getBoundingClientRect();

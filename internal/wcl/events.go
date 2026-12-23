@@ -194,17 +194,39 @@ func (b *builder) add(e event) {
 	if enemy != "" {
 		event.Target = fmt.Sprintf("Creature-WCL-%d-%d", e.TargetID, max(1, e.TargetInstance))
 	}
+	// Cast resources describe the caster. Other snapshots can describe the victim.
+	if own && (e.Type == "cast" && e.ResourceActor != 2 || (e.Type == "damage" || e.Type == "resourcechange") && e.ResourceActor == 1) {
+		for _, r := range e.ClassResources {
+			if r.Max <= 0 || r.Amount < 0 || r.Amount > r.Max {
+				continue
+			}
+			event.InfoGUID = event.Source
+			switch r.Type {
+			case 0:
+				event.PowerName, event.Power, event.MaxPower = "Mana", r.Amount, r.Max
+			case 1, 3:
+				if r.Max > 200 && r.Max%10 == 0 {
+					r.Amount /= 10
+					r.Max /= 10
+				}
+				event.PowerName, event.Power, event.MaxPower = "Energy", r.Amount, r.Max
+				if r.Type == 1 {
+					event.PowerName = "Rage"
+				} else {
+					event.Energy, event.MaxEnergy = r.Amount, r.Max
+				}
+			case 4:
+				event.Points, event.MaxPoints = r.Amount, r.Max
+			}
+		}
+	}
 	switch e.Type {
 	case "resourcechange":
-		if !own || e.TargetID != e.SourceID || e.ResourceChange <= 0 {
+		if !b.rogues[e.TargetID] || e.ResourceChange <= 0 {
 			return
 		}
-		switch e.ResourceChangeType {
-		case 3:
-			event.PowerName = "Energy"
-		case 4:
-			event.PowerName = "CP"
-		default:
+		event.GainResource = combatlog.ResourceName(e.ResourceChangeType)
+		if event.GainResource == "" {
 			return
 		}
 		event.Kind = "RESOURCE_GAIN"
@@ -232,23 +254,7 @@ func (b *builder) add(e event) {
 		case 20594:
 			b.result.Races[event.Source] = "Dwarf"
 		}
-		for _, r := range e.ClassResources {
-			if r.Max <= 0 || r.Amount < 0 || r.Amount > r.Max {
-				continue
-			}
-			event.InfoGUID = event.Source
-			switch r.Type {
-			case 3:
-				if r.Max > 200 && r.Max%10 == 0 {
-					r.Amount /= 10
-					r.Max /= 10
-				}
-				event.PowerName, event.Power, event.MaxPower = "Energy", r.Amount, r.Max
-				event.Energy, event.MaxEnergy = r.Amount, r.Max
-			case 4:
-				event.Points, event.MaxPoints = r.Amount, r.Max
-			}
-		}
+
 	case "damage":
 		if !own || enemy == "" {
 			return

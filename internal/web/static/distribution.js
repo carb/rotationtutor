@@ -42,7 +42,9 @@ function eventComparison(sim, raid) {
   box.append(el("summary", "Hits & procs"));
   const filter = el("select");
   filter.setAttribute("aria-label", "Event type");
-  for (const label of ["All events", "Melee", "Hemorrhage", "Combo points", "Energy", "Weapon procs"]) {
+  const pools = ["Energy", "Mana", "Rage"].filter(name =>
+    [sim, raid].some(track => track.events.some(event => event.result === name)));
+  for (const label of ["All events", "Melee", "Hemorrhage", "Combo points", ...pools, "Weapon procs"]) {
     filter.add(new Option(label, label));
   }
   const totals = el("div", undefined, "event-totals");
@@ -51,7 +53,7 @@ function eventComparison(sim, raid) {
   const accepts = e => {
     switch (filter.value) {
       case "All events": return true;
-      case "Energy": return e.result === "Energy";
+      case "Energy": case "Mana": case "Rage": return e.result === filter.value;
       case "Combo points": return e.result === "CP";
       case "Weapon procs": return ["Gain", "Refresh", "Fade"].includes(e.result);
       default: return e.name === filter.value && e.result !== "CP";
@@ -68,7 +70,7 @@ function eventComparison(sim, raid) {
       if (["Melee", "Hemorrhage"].includes(filter.value)) {
         const count = key => rows.filter(e => e.result === key).length;
         detail = `${rows.length} attacks · ${count("Crit")} crit · ${count("Miss")} miss · ${count("Dodge")} dodge`;
-      } else if (["Energy", "Combo points"].includes(filter.value)) {
+      } else if (filter.value === "Combo points" || pools.includes(filter.value)) {
         const gains = new Map();
         for (const row of rows) gains.set(row.name, (gains.get(row.name) ?? 0) + (row.amount ?? 0));
         detail = Array.from(gains, ([name, amount]) => `${name} +${textNumber.format(amount)}`).join(" · ");
@@ -82,7 +84,7 @@ function eventComparison(sim, raid) {
     for (const e of events) {
       const row = body.insertRow();
       row.className = e.sim ? "sim-event" : "log-event";
-      const amount = e.amount ?? (["CP","Energy"].includes(e.result) ? 0 : null);
+      const amount = e.amount ?? ((e.result === "CP" || pools.includes(e.result)) ? 0 : null);
       const action = entity(e.name, e.entity);
       action.dataset.castTime = time(e.at);
       action.dataset.context = e.result;
