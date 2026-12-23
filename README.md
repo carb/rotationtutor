@@ -16,6 +16,14 @@ Open [RotationTutor](http://127.0.0.1:8765/). Upload a plain or gzip-compressed 
 
 To run a compiled copy, use `make build` and `./bin/rotationtutor`. Pass `-port 8766` to change the port. The app binds to loopback. It serves bundled icons locally and loads additional artwork from WoWSims or Wowhead. Combat logs, character exports, and simulation results stay on this computer.
 
+## Comparing game versions
+
+Expand the log date or warning in the report header to inspect the encounter date, client patch if available, WoWSims commit, data build and hotfix. Raw logs can include `BUILD_VERSION` per log segment. Dates without a year remain unknown. For Warcraft Logs, the importer adds the fight offset to the report start time and displays the UTC date. The API’s game edition and parser version cannot identify a client patch.
+
+RotationTutor warns before analysis and in the report. Changes to either of the first two version components get the strongest warning. A different third component gets an advisory. The fourth component alone is ignored. A gap of at least 14 days in either direction also gets an advisory, even when the recorded patch matches. This threshold is a heuristic. The comparison uses the pinned commit date, so an old report and an equally old simulation do not drift apart as time passes.
+
+`make setup` regenerates the snapshot metadata from the pinned revision and the build and hotfix stamps in WoWSims’ spell store inputs. Different data groups are listed separately when their stamps differ. A matching version cannot rule out individual item or ability hotfixes. All simulations use the pinned data, including for flagged encounters.
+
 ## Warcraft Logs
 
 Create a confidential [Warcraft Logs API client](https://www.warcraftlogs.com/api/clients/) for public reports. Leave PKCE off. If required, enter `http://127.0.0.1:8765/` as the redirect URL. The server uses the client credentials grant.

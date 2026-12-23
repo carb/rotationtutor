@@ -31,6 +31,7 @@ func (h *Handler) importReport(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	data.Encounter.Compatibility = h.catalog.CompareVersion(data.Encounter.Log)
 	entry := cachedImport{rand.Text(), data}
 	h.mu.Lock()
 	if len(h.imports) == 4 {

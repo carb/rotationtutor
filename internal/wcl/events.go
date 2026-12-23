@@ -13,7 +13,8 @@ import (
 )
 
 type report struct {
-	Fights []struct {
+	StartTime float64
+	Fights    []struct {
 		ID                 int
 		StartTime, EndTime float64
 		Name               string
@@ -94,6 +95,12 @@ func newBuilder(data *report, link selection) (*builder, error) {
 	f := data.Fights[0]
 	result := &Import{Races: map[string]string{}, Code: link.code, Talents: map[string]string{}, Gear: make(map[string][]Item)}
 	result.Encounter = combatlog.Encounter{Index: f.ID, Name: f.Name, Seconds: (f.EndTime - f.StartTime) / 1000, Kill: f.Kill, Targets: []combatlog.Unit{}}
+	// WCL gameVersion identifies the edition and logVersion the parser.
+	// The fight offset can be several days into a multi-session report.
+	if data.StartTime > 0 {
+		result.Encounter.Log.Date = time.UnixMilli(int64(data.StartTime + f.StartTime)).UTC().Format(time.DateOnly)
+		result.Encounter.Log.UTC = true
+	}
 	b := &builder{result: result, start: f.StartTime, rogues: map[int]bool{}, enemies: map[int]string{}, npcIDs: map[int]int32{}, targets: map[string]bool{}, spells: map[int32]string{}}
 	friends := map[int]bool{}
 	for _, id := range f.FriendlyPlayers {

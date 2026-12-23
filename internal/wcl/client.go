@@ -133,6 +133,7 @@ func (c *Client) token(ctx context.Context) (string, error) {
 
 const metadata = `query Encounter($code:String!, $fight:Int!){
  reportData {report(code:$code){
+  startTime
   fights(fightIDs:[$fight]){id name startTime endTime kill friendlyPlayers enemyNPCs{id}}
   masterData {actors{id gameID name type subType} abilities{gameID name}}
  }}

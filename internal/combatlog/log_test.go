@@ -33,3 +33,20 @@ func TestUnterminatedEncounter(t *testing.T) {
 		t.Fatalf("inferred encounter %#v, %v", pulls, err)
 	}
 }
+
+func TestBuildPerSegment(t *testing.T) {
+	input := strings.Join([]string{
+		`12/22/2026 8:09:00.000-5  COMBAT_LOG_VERSION,22,ADVANCED_LOG_ENABLED,1,BUILD_VERSION,1.59.3.12345,PROJECT_ID,18`,
+		`12/22/2026 8:10:00.000-5  ENCOUNTER_START,1,"Boss",14,20`,
+		`12/22/2026 8:10:02.000-5  SWING_MISSED,Player-1-a,"Rogue",0x511,0x0,Creature-1-a,"Boss",0xa48,0x0,PARRY,nil`,
+		`12/22/2026 8:10:04.000-5  ENCOUNTER_END,1,"Boss",14,20,1`,
+		`12/23 8:09:00.000  COMBAT_LOG_VERSION,22,ADVANCED_LOG_ENABLED,1`,
+		`12/23 8:10:00.000  ENCOUNTER_START,1,"Boss",14,20`,
+		`12/23 8:10:02.000  SWING_MISSED,Player-1-a,"Rogue",0x511,0x0,Creature-1-a,"Boss",0xa48,0x0,PARRY,nil`,
+		`12/23 8:10:04.000  ENCOUNTER_END,1,"Boss",14,20,1`,
+	}, "\n")
+	pulls, err := NewReader(nil).List(context.Background(), strings.NewReader(input))
+	if err != nil || len(pulls) != 2 || pulls[0].Log.Build != "1.59.3.12345" || pulls[0].Log.Date != "2026-12-22" || pulls[1].Log.Build != "" || pulls[1].Log.Date != "" {
+		t.Fatal(pulls, err)
+	}
+}

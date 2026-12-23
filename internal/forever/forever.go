@@ -26,8 +26,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-const Revision = "40c1345bec8195c7db6418c3bfef1a6fa12beafc"
-
 //go:embed rogue.apl.json
 var presetAPL []byte
 

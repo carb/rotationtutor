@@ -52,7 +52,7 @@ func TestImport(t *testing.T) {
 			}
 			switch calls {
 			case 2:
-				body = `{"fights":[{"id":2,"name":"Boss","startTime":5000,"endTime":15000,"friendlyPlayers":[10,11],"enemyNPCs":[{"id":6}]}],"masterData":{"actors":[{"id":11,"type":"Player","subType":"Shaman"},{"id":10,"name":"Test","type":"Player","subType":"Rogue"},{"id":6,"name":"Boss","type":"NPC","gameID":259867}],"abilities":[{"gameID":1252559,"name":"Potion of Beast Slaying"},{"gameID":10442,"name":"Strength of Earth Totem"},{"gameID":11551,"name":"Battle Shout"},{"gameID":11275,"name":"Rupture (Rank 6)"}]}}`
+				body = `{"startTime":1797465599000,"fights":[{"id":2,"name":"Boss","startTime":5000,"endTime":15000,"friendlyPlayers":[10,11],"enemyNPCs":[{"id":6}]}],"masterData":{"actors":[{"id":11,"type":"Player","subType":"Shaman"},{"id":10,"name":"Test","type":"Player","subType":"Rogue"},{"id":6,"name":"Boss","type":"NPC","gameID":259867}],"abilities":[{"gameID":1252559,"name":"Potion of Beast Slaying"},{"gameID":10442,"name":"Strength of Earth Totem"},{"gameID":11551,"name":"Battle Shout"},{"gameID":11275,"name":"Rupture (Rank 6)"}]}}`
 			case 3:
 				if input.Variables.Start != 5000 {
 					t.Fatal("wrong start")
@@ -75,6 +75,9 @@ func TestImport(t *testing.T) {
 	data, err := c.Import(context.Background(), "https://forever.warcraftlogs.com/reports/1234567890abcdef?fight=2&position=13678&type=damage-done&source=10&view=timeline")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if log := data.Encounter.Log; log.Build != "" || !log.UTC || log.Date != "2026-12-17" {
+		t.Fatal(log)
 	}
 	if data.Player != "Player-WCL-10" || len(data.Encounter.Players) != 1 || data.Encounter.Seconds != 10 || data.Gear[data.Player][14].Enchant != 1900 || data.Talents[data.Player] != "005--000000000000000001" {
 		t.Fatal("wrong build or fight", data)

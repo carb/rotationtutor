@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"rotationtutor/internal/effects"
+	"rotationtutor/internal/versions"
 )
 
 type Unit struct {
@@ -24,13 +25,15 @@ type Unit struct {
 }
 
 type Encounter struct {
-	Index       int     `json:"index"`
-	Name        string  `json:"name"`
-	Seconds     float64 `json:"seconds"`
-	Kill        bool    `json:"kill"`
-	InferredEnd bool    `json:"inferredEnd,omitempty"`
-	Players     []Unit  `json:"players"`
-	Targets     []Unit  `json:"targets"`
+	Log           versions.Log         `json:"log"`
+	Compatibility *versions.Comparison `json:"compatibility,omitempty"`
+	Index         int                  `json:"index"`
+	Name          string               `json:"name"`
+	Seconds       float64              `json:"seconds"`
+	Kill          bool                 `json:"kill"`
+	InferredEnd   bool                 `json:"inferredEnd,omitempty"`
+	Players       []Unit               `json:"players"`
+	Targets       []Unit               `json:"targets"`
 }
 
 type Event struct {
@@ -109,8 +112,9 @@ func (r *Reader) Read(ctx context.Context, input io.Reader, index int, player st
 }
 
 type record struct {
-	at  time.Time
-	row []string
+	hasYear bool
+	at      time.Time
+	row     []string
 }
 
 func readRecord(line []byte) (record, bool) {
@@ -134,7 +138,8 @@ func readRecord(line []byte) (record, bool) {
 		clock = clock[:dot+4]
 	}
 	layout := "1/2"
-	if strings.Count(date, "/") == 2 {
+	hasYear := strings.Count(date, "/") == 2
+	if hasYear {
 		layout = "1/2/2006"
 	} else {
 		date += "/2000"
@@ -148,7 +153,7 @@ func readRecord(line []byte) (record, bool) {
 	csvReader.TrimLeadingSpace = true
 	csvReader.LazyQuotes = true
 	fields, err := csvReader.Read()
-	return record{at, fields}, err == nil && len(fields) > 0
+	return record{at: at, row: fields, hasYear: hasYear}, err == nil && len(fields) > 0
 }
 
 func scan(ctx context.Context, input io.Reader, chosen int, player string, receive func(Pull) bool) error {
@@ -156,7 +161,7 @@ func scan(ctx context.Context, input io.Reader, chosen int, player string, recei
 	scanner.Buffer(make([]byte, 64<<10), 2<<20)
 	var pull Pull
 	var start, lastHostile, quietEnd time.Time
-	var encounterID string
+	var encounterID, build string
 	var players, targets map[string]Unit
 	index := 0
 	modern := false
@@ -203,7 +208,10 @@ func scan(ctx context.Context, input io.Reader, chosen int, player string, recei
 			index++
 			lastHostile, quietEnd = time.Time{}, time.Time{}
 			start, encounterID = rec.at, row[1]
-			pull = Pull{Encounter: Encounter{Index: index, Name: row[2]}}
+			pull = Pull{Encounter: Encounter{Index: index, Name: row[2], Log: versions.Log{Build: build}}}
+			if rec.hasYear {
+				pull.Log.Date = rec.at.Format(time.DateOnly)
+			}
 			players, targets = map[string]Unit{}, map[string]Unit{}
 			if index == chosen {
 				for _, entry := range prepull {
@@ -231,6 +239,14 @@ func scan(ctx context.Context, input io.Reader, chosen int, player string, recei
 			if len(row) >= 2 {
 				version, _ := strconv.Atoi(row[1])
 				modern = version >= 22
+			}
+			// The parser format number is independent of the game patch.
+			build = ""
+			for i := 2; i+1 < len(row); i++ {
+				if row[i] == "BUILD_VERSION" {
+					build = versions.Build(row[i+1])
+					break
+				}
 			}
 			// A new log segment invalidates pre-pull aura history.
 			prepull = nil

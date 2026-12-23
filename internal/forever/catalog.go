@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"rotationtutor/internal/versions"
+
 	"github.com/wowsims/forever/assets/database"
 	pb "github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -23,6 +25,11 @@ type Tooltip struct {
 
 //go:embed icon-catalog.json
 var iconCatalogData []byte
+
+func (*Catalog) CompareVersion(log versions.Log) *versions.Comparison {
+	comparison := snapshot.Compare(log)
+	return &comparison
+}
 
 type Catalog struct {
 	buffs        map[int32]buffSetting

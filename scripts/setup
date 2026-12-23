@@ -20,4 +20,5 @@ fi
 mkdir -p .deps/bin
 GOBIN="$(pwd)/.deps/bin" go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
 PATH="$(pwd)/.deps/bin:$PATH" make -C "$checkout" sim/core/proto/api.pb.go
+go run ./scripts/snapshot.go
 go mod download

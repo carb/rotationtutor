@@ -68,6 +68,10 @@ function chooseEncounter() {
   target.replaceChildren();
   addOption(target, "Auto (damage)", "");
   const pull = encounters.find((entry) => entry.index === Number(encounter.value));
+  const preview = byID("versionPreview");
+  preview.replaceChildren();
+  preview.hidden = !pull?.compatibility?.risk;
+  if (!preview.hidden) preview.append(dataVersion(pull));
   if (pull) {
     for (const unit of pull.players) addOption(player, unit.name, unit.guid);
     for (const unit of pull.targets) addOption(target, unit.name, unit.guid);
@@ -508,6 +512,31 @@ function finding(entry) {
   return item;
 }
 
+function dataVersion({log, compatibility: sim}) {
+  const details = el("details", undefined, "data-version");
+  const difference = Math.abs(sim.days);
+  const gap = difference ? `${difference}d ${sim.days > 0 ? "before" : "after"} sim snapshot` : "";
+  const warning = {
+    branch: "Game version mismatch",
+    patch: "Patch difference",
+    date: "Log " + gap,
+    unknown: "Log version unavailable",
+  }[sim.risk];
+  details.dataset.risk = sim.risk || "";
+  const label = warning ? warning + " · Item and ability stats may differ" : "Log · " + (log.date || log.build);
+  details.append(el("summary", label));
+  const rows = el("div");
+  const date = log.date ? log.date + (log.utc ? " UTC" : "") : "Date unknown";
+  rows.append(el("span", `Log · ${date} · ${log.build || "Patch unknown"}`));
+  rows.append(el("span", `WoWSims · ${sim.date} · ${sim.revision.slice(0, 8)}`));
+  for (const data of sim.data) {
+    const group = data.groups ? data.groups + " · " : "";
+    rows.append(el("span", group + data.build + (data.hotfix ? " · Hotfix " + data.hotfix : "")));
+  }
+  details.append(rows);
+  return details;
+}
+
 function render(result) {
   const title = el("h2", result.encounter.name);
   title.id = "reportTitle";
@@ -515,6 +544,11 @@ function render(result) {
   const targetName = result.target.name === result.encounter.name ? "" : ` · ${result.target.name}`;
   const outcome = result.encounter.kill ? "Kill" : result.encounter.inferredEnd ? "End inferred" : "Wipe";
   heading.append(title, el("p", `${result.player.name}${targetName} · ${time(result.encounter.seconds)} · ${outcome}`));
+
+  if (result.encounter.compatibility) {
+    heading.append(dataVersion(result.encounter));
+    if (Number(encounter.value) === result.encounter.index) byID("versionPreview").hidden = true;
+  }
 
   const metrics = el("div", undefined, "metric-grid");
   const difference = result.actualDps - result.benchmark;

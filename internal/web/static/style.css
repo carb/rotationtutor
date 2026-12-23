@@ -77,6 +77,12 @@ button.quiet:hover { background: var(--line); }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 #report { margin-top: 1rem; }
 .report-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .35rem 1rem; flex-wrap: wrap; margin-bottom: .45rem; }
+.data-version { color: var(--muted); font-size: .76rem; max-width: 100%; }
+.data-version summary { font-size: inherit; font-weight: 550; }
+.data-version[data-risk]:not([data-risk=""]) { flex-basis: 100%; color: var(--gold); }
+.data-version[data-risk="branch"] { color: var(--red); }
+.data-version[open] { flex-basis: 100%; }
+.data-version > div { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .35rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .report-heading h2 { font-size: 1.13rem; margin: 0; }
 .report-heading p, .muted { color: var(--muted); font-size: .76rem; }
 .metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); background: var(--panel); }
