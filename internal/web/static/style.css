@@ -162,13 +162,21 @@ a.entity:hover, a.entity:focus-visible { background: transparent; color: var(--g
 .entity.icon-only img { width: 27px; height: 27px; }
 .poison-label .entity img { width: 18px; height: 18px; }
 .event-panel .entity img { width: 18px; height: 18px; }
-.tooltip { overflow-wrap: anywhere; position: fixed; z-index: 10; pointer-events: none; max-width: min(290px, calc(100vw - 1rem)); padding: .5rem .65rem; border: 1px solid #8570a7; background: #171323; box-shadow: 0 5px 16px #0008; line-height: 1.45; }
-.tooltip strong { display: block; color: var(--gold); }
-.tooltip strong[data-quality="2"] { color: #9ad484; }
-.tooltip strong[data-quality="3"] { color: #90baff; }
-.tooltip strong[data-quality="4"] { color: #cfa7fa; }
-.tooltip strong[data-quality="5"] { color: #ffc27f; }
-.tooltip p { color: var(--text); font-size: .78rem; margin-top: .15rem; }
+.tooltip { overflow-wrap: anywhere; position: fixed; z-index: 10; pointer-events: none; width: max-content; max-width: min(340px, calc(100vw - 1rem)); max-height: calc(100dvh - 16px); overflow: auto; padding: .5rem .65rem; border: 1px solid #8570a7; background: #090c19; box-shadow: 0 5px 16px #0008; line-height: 1.45; }
+.tooltip strong { display: block; color: #fff; font-size: .95rem; font-weight: 700; }
+.tooltip strong[data-quality="2"] { color: #1eff00; }
+.tooltip strong[data-quality="3"] { color: #54a8ff; }
+.tooltip strong[data-quality="4"] { color: #bf79ff; }
+.tooltip strong[data-quality="5"] { color: #ff8000; }
+.tooltip p { color: #fff; font-size: .82rem; margin: 0; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.tooltip .header { display: flex; gap: 1.2rem; justify-content: space-between; }
+.tooltip .header span { margin-left: auto; text-align: right; }
+.tooltip .rank { color: #b6bac6; }
+.tooltip .description, .tooltip .flavor { color: #ffd100; margin-top: .22rem; }
+.tooltip .flavor { font-style: italic; }
+.tooltip .effect, .tooltip .enchant { color: #42ef52; }
+.tooltip .enchant { font-weight: 600; }
+.tooltip .context { color: #a5d5ff; margin-top: .32rem; padding-top: .22rem; border-top: 1px solid #394057; font-size: .76rem; }
 @media (max-width: 640px) {
   .input-grid { grid-template-columns: 1fr; }
   .pull-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }

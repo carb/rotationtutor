@@ -53,7 +53,7 @@ func collectAuras(pull combatlog.Pull, target string, estimate bool) []Aura {
 		k := key{side, event.ID, source}
 		state := states[k]
 		if state == nil {
-			state = &auraState{aura: Aura{ID: event.ID, Name: event.Name, Side: side}}
+			state = &auraState{aura: Aura{ID: event.ID, Name: event.Name, Side: side, Personal: source == pull.Player.GUID}}
 			states[k] = state
 		}
 		at := max(0, event.At.Seconds())
@@ -79,6 +79,7 @@ func collectAuras(pull combatlog.Pull, target string, estimate bool) []Aura {
 		}
 		k := AuraKey(state.aura)
 		if full := combined[k]; full != nil {
+			full.aura.Personal = full.aura.Personal && state.aura.Personal
 			full.spans = append(full.spans, state.spans...)
 			full.aura.Applied = full.aura.Applied || state.aura.Applied
 		} else {

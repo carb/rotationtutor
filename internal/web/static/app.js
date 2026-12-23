@@ -537,7 +537,12 @@ function dataVersion({log, compatibility: sim}) {
   return details;
 }
 
+const baseProfile = tooltipProfile();
+let reportProfile = baseProfile;
+
 function render(result) {
+  hideTooltip();
+  reportProfile = result.tooltipPlayer ? tooltipProfile(result.tooltipPlayer) : baseProfile;
   const title = el("h2", result.encounter.name);
   title.id = "reportTitle";
   const heading = el("div", undefined, "report-heading");
@@ -633,11 +638,20 @@ let activeEntity = null;
 
 function auraEntity(aura) {
   const node = entity(aura.name, aura.entity ?? {spellId: aura.id});
+  if (aura.side !== "Sim") node.dataset.aura = aura.personal ? "personal" : "external";
   const context = [aura.side];
   if (aura.coverage != null) context.push(`${textNumber.format(aura.coverage * 100)}% · ${textNumber.format(aura.seconds)}s`);
   if (aura.modeled) context.push(aura.modeled);
   node.dataset.context = context.join(" · ");
   return node;
+}
+
+function tooltipData(kind, id) {
+  const path = `/api/tooltip/${kind}/${id}`;
+  if (!tooltips.has(path)) {
+    tooltips.set(path, fetch(path, {cache: "no-cache"}).then(response => response.ok ? response.json() : null).catch(() => null));
+  }
+  return tooltips.get(path);
 }
 
 function entity(name, ids, iconOnly = false) {
@@ -650,6 +664,8 @@ function entity(name, ids, iconOnly = false) {
   trigger.rel = "noopener noreferrer";
   if (iconOnly) trigger.setAttribute("aria-label", name);
   if (ids.quality) trigger.dataset.quality = ids.quality;
+  if (ids.enchant) trigger.dataset.enchant = ids.enchant;
+  trigger.dataset.id = id;
   const icon = el("img");
   const iconPath = `/api/artwork/${kind}/${id}`;
   icon.addEventListener("error", () => { icon.src = `${iconPath}?fallback`; }, { once: true });
@@ -659,17 +675,16 @@ function entity(name, ids, iconOnly = false) {
   trigger.append(icon);
   if (!iconOnly) trigger.append(el("span", name));
 
-  const path = `/api/tooltip/${kind}/${id}`;
   const show = async () => {
     activeEntity?.removeAttribute("aria-describedby");
     activeEntity = trigger;
     trigger.setAttribute("aria-describedby", "tooltip");
     placeTooltip(trigger, { name });
-    if (!tooltips.has(path)) {
-      tooltips.set(path, fetch(path, {cache: "no-cache"}).then((response) => response.ok ? response.json() : null).catch(() => null));
+    const [data, enchant] = await Promise.all([tooltipData(kind, id),
+      ids.enchantSpell && tooltipData("spell", ids.enchantSpell)]);
+    if (activeEntity === trigger && trigger.isConnected && data) {
+      placeTooltip(trigger, {...data, name: data.name || name, enchant});
     }
-    const data = await tooltips.get(path);
-    if (activeEntity === trigger && trigger.isConnected && data) placeTooltip(trigger, {...data, name: data.name || name});
   };
   trigger.addEventListener("pointerenter", show);
   trigger.addEventListener("focus", show);
@@ -683,9 +698,19 @@ function placeTooltip(trigger, content) {
   const title = el("strong", content.name);
   if (content.quality) title.dataset.quality = content.quality;
   if (trigger.dataset.castTime) title.append(el("small", " · " + trigger.dataset.castTime));
-  const details = [...(content.details ?? [])];
-  if (trigger.dataset.context) details.unshift(trigger.dataset.context);
-  tooltip.replaceChildren(title, ...details.map((line) => el("p", line)));
+  const {context, enchant, aura, id} = trigger.dataset;
+  const player = aura === "external" || !report.contains(trigger) ? baseProfile : reportProfile;
+  tooltip.replaceChildren(title);
+  for (const {style, text, right} of tooltipLines(content, player, Number(id), Boolean(aura))) {
+    const line = el("p", text, style);
+    if (right) line.append(el("span", right));
+    tooltip.append(line);
+  }
+  if (enchant) tooltip.append(el("p", enchant, "enchant"));
+  if (content.enchant?.spell?.d) {
+    tooltip.append(el("p", wowTooltips.renderTooltipText(content.enchant.spell.d, player), "effect"));
+  }
+  if (context) tooltip.append(el("p", context, "context"));
   tooltip.hidden = false;
   const rect = trigger.getBoundingClientRect();
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - tooltip.offsetWidth - 8));

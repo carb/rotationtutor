@@ -111,9 +111,13 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 	}
 	model.Without = map[string]float64{}
 	player := request.Raid.Parties[0].Players[0]
-	for _, item := range core.ProtoToEquipment(player.Equipment) {
+	gear := core.ProtoToEquipment(player.Equipment)
+	model.TooltipPlayer = e.catalog.tooltipPlayer(request, gear)
+	for _, item := range gear {
 		if item.ID > 0 {
-			model.Equipment = append(model.Equipment, tutor.Equipment{ItemID: item.ID, Name: item.Name})
+			enchant, spell := e.catalog.Enchant(item.Enchant.EffectID)
+			model.Equipment = append(model.Equipment, tutor.Equipment{ItemID: item.ID, Name: item.Name, Quality: int32(e.catalog.items[item.ID].GetQuality()),
+				EnchantSpell: spell, Enchant: enchant})
 		}
 	}
 	if input.FromReport && (model.Replay == nil || model.Replay.Mismatch) {
@@ -630,4 +634,30 @@ func actionName(id *pb.ActionID) string {
 		return "Melee"
 	}
 	return ""
+}
+
+// Match the character sheet used by WoWSims tooltips. Never reuse a mutated
+// simulation environment or store player state in the shared catalog.
+func (c *Catalog) tooltipPlayer(req *pb.RaidSimRequest, gear core.Equipment) *tutor.TooltipPlayer {
+	player := req.Raid.Parties[0].Players[0]
+	result := core.ComputeStats(&pb.ComputeStatsRequest{Raid: proto.CloneOf(req.Raid), Encounter: proto.CloneOf(req.Encounter)})
+	sheet := result.RaidStats.Parties[0].Players[0]
+	profile := &tutor.TooltipPlayer{Stats: sheet.FinalStats.GetStats(), Damage: sheet.DoneMultipliers.GetDamage(), Healing: sheet.DoneMultipliers.GetHealing(), Class: int32(player.Class), Form: sheet.ShapeshiftForm, Talents: map[int32]int{}, Weapons: map[int]tutor.Weapon{}}
+	for slot, item := range gear {
+		if item.SwingSpeed > 0 {
+			profile.Weapons[slot] = tutor.Weapon{Min: item.WeaponDamageMin, Max: item.WeaponDamageMax, Speed: item.SwingSpeed}
+		}
+	}
+	trees := c.descriptions.Talents[strings.ToLower(strings.TrimPrefix(player.Class.String(), "Class"))]
+	for i, ranks := range strings.Split(player.TalentsString, "-") {
+		if i >= len(trees) {
+			break
+		}
+		for j, rank := range ranks {
+			if j < len(trees[i]) && rank > '0' && rank <= '9' {
+				profile.Talents[trees[i][j]] = int(rank - '0')
+			}
+		}
+	}
+	return profile
 }

@@ -248,10 +248,6 @@ func (h *Handler) analyze(w http.ResponseWriter, r *http.Request) {
 				writeError(w, err)
 				return
 			}
-			for i := range report.Equipment {
-				item := &report.Equipment[i]
-				item.Quality = h.catalog.ItemQuality(item.ItemID)
-			}
 			report.Encounter.Compatibility = h.catalog.CompareVersion(report.Encounter.Log)
 			writeJSON(w, http.StatusOK, report)
 			return

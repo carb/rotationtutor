@@ -204,7 +204,14 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		t.Fatalf("invalid full-settings report %.1f, equipment %d", report.Benchmark, len(report.Equipment))
 	}
 
+	sheet := report.TooltipPlayer
+	if sheet == nil || sheet.Talents[14138] != 5 || sheet.Weapons[14].Speed <= 0 || len(sheet.Damage) != 7 || len(sheet.Stats) <= 14 || sheet.Stats[14] <= 0 {
+		t.Fatalf("missing WoWSims tooltip inputs: %+v", sheet)
+	}
 	for _, item := range report.Equipment {
+		if item.Quality == 0 {
+			t.Errorf("missing gear quality for %s", item.Name)
+		}
 		if icon := catalog.Icon("item", item.ItemID); icon == "" || icon == "inv_misc_questionmark" {
 			t.Errorf("sample gear has no item artwork for %s (%d)", item.Name, item.ItemID)
 		}
@@ -220,6 +227,8 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		{"/api/tooltip/spell/20572", "Orc racial", 200},
 		{"/api/tooltip/spell/17538", "Agility by 25", 200},
 		{"/api/tooltip/spell/20007", "Strength Increased by 100", 200},
+		{"/api/tooltip/item/278487", "+90 Attack Power (Beast)", 200},
+		{"/api/tooltip/spell/13889", "movement speed by 4%", 200},
 		{"/api/tooltip/item/250955", "180 against Beasts", 200},
 		{"/api/tooltip/item/8928", "Instant Poison VI", 200},
 		{"/api/tooltip/item/11815", "Hand of Justice", 200},

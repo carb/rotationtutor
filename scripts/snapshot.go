@@ -10,6 +10,7 @@ import (
 	"go/format"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -75,51 +76,37 @@ var snapshot=versions.Snapshot{Revision:Revision,Date:%q,Data:[]versions.Data{
 	check(os.WriteFile("internal/forever/snapshot_gen.go", code, 0644))
 }
 
-// Only ship complete descriptions. Formula tokens depend on player stats,
-// talents and scaling, so fall back to the aura text or local metadata.
+// Keep the expression trees intact for WoWSims' browser evaluator.
 func descriptions(root string) {
-	raw, err := os.ReadFile(root + "/assets/database/tooltips.json")
-	check(err)
 	var data struct {
-		Spells map[int32]struct {
-			Description []any `json:"d"`
-			Aura        []any `json:"a"`
-		}
-		Items map[int32]struct {
-			Effects [][]int32 `json:"e"`
+		Spells, Items map[int32]json.RawMessage
+		Enchants      map[int32]string
+		Talents       map[string][][]int32
+	}
+	for _, file := range []string{"tooltips_extra", "tooltips"} {
+		raw, err := os.ReadFile(root + "/assets/database/" + file + ".json")
+		check(err)
+		// Unmarshal merges the two sets of IDs into the same maps.
+		check(json.Unmarshal(raw, &data))
+	}
+	files, err := filepath.Glob(root + "/ui/sim/talents/trees/*.json")
+	check(err)
+	data.Talents = map[string][][]int32{}
+	for _, file := range files {
+		raw, err := os.ReadFile(file)
+		check(err)
+		var trees []struct{ Talents []struct{ SpellID int32 } }
+		check(json.Unmarshal(raw, &trees))
+		class := strings.TrimSuffix(filepath.Base(file), ".json")
+		for _, tree := range trees {
+			var ids []int32
+			for _, talent := range tree.Talents {
+				ids = append(ids, talent.SpellID)
+			}
+			data.Talents[class] = append(data.Talents[class], ids)
 		}
 	}
-	check(json.Unmarshal(raw, &data))
-	spells := map[int32]string{}
-	items := map[int32][]string{}
-	for id, spell := range data.Spells {
-		for _, tokens := range [][]any{spell.Description, spell.Aura} {
-			var text strings.Builder
-			for _, token := range tokens {
-				s, ok := token.(string)
-				if !ok {
-					text.Reset()
-					break
-				}
-				text.WriteString(s)
-			}
-			if line := strings.TrimSpace(text.String()); line != "" {
-				spells[id] = line
-				break
-			}
-		}
-	}
-	for id, item := range data.Items {
-		for _, effect := range item.Effects {
-			if len(effect) < 2 {
-				continue
-			}
-			if line := spells[effect[1]]; line != "" && !slices.Contains(items[id], line) {
-				items[id] = append(items[id], line)
-			}
-		}
-	}
-	out, err := json.Marshal(map[string]any{"spells": spells, "items": items})
+	out, err := json.Marshal(data)
 	check(err)
 	check(os.WriteFile("internal/forever/descriptions_gen.json", out, 0644))
 }

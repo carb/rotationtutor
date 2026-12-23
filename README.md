@@ -60,6 +60,6 @@ The benchmark uses one continuously available target and the recorded pull durat
 
 Implement `tutor.Analyzer` and register its constructor in the Fx `tutors` group in [main.go](cmd/rotationtutor/main.go). The analyzer receives parsed pull evidence, benchmark metrics, and ability comparisons through `tutor.Review`. The server lists registered profiles in the browser. [coaches.go](internal/coaches/coaches.go) contains the built-in profiles.
 
-See the [icon coverage audit](docs/icon-coverage.md) for verified artwork and remaining fallbacks.
+See the [icon coverage audit](docs/icon-coverage.md) and [tooltip coverage audit](docs/tooltip-coverage.md) for verified assets, character-specific formulas, and remaining gaps.
 
-The engine links directly to [WoWSims Forever](https://github.com/wowsims/forever). The bundled Rogue APL comes from that revision under the [WoWSims MIT license](internal/forever/LICENSE-WoWSims). World of Warcraft icons are Blizzard artwork. See the audit for the artwork sources.
+The engine links directly to [WoWSims Forever](https://github.com/wowsims/forever). The bundled Rogue APL and tooltip evaluator come from that revision under the [WoWSims MIT license](internal/forever/LICENSE-WoWSims). World of Warcraft icons are Blizzard artwork. See the audit for the artwork sources.

@@ -14,5 +14,5 @@ build:
 
 test run build: internal/forever/descriptions_gen.json
 
-internal/forever/descriptions_gen.json: scripts/snapshot.go .deps/forever/assets/database/tooltips.json
+internal/forever/descriptions_gen.json: scripts/snapshot.go .deps/forever/assets/database/tooltips*.json .deps/forever/ui/sim/talents/trees/*.json
 	go run ./scripts/snapshot.go

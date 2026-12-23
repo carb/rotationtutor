@@ -45,6 +45,7 @@ func (s Spell) Matches(id int32, name string) bool {
 }
 
 type Aura struct {
+	Personal  bool    `json:"personal,omitempty"`
 	Prepull   float64 `json:"prepull,omitempty"`
 	Estimated bool    `json:"estimated,omitempty"`
 
@@ -83,13 +84,28 @@ type SimInput struct {
 	Source string `json:"source"`
 	Entity Entity `json:"entity"`
 }
+type TooltipPlayer struct {
+	Stats   []float64      `json:"stats"`
+	Damage  []float64      `json:"damage"`
+	Healing float64        `json:"healing"`
+	Class   int32          `json:"playerClass"`
+	Form    int32          `json:"form"`
+	Talents map[int32]int  `json:"talents"`
+	Weapons map[int]Weapon `json:"weapons"`
+}
+type Weapon struct {
+	Min   float64 `json:"weaponDamageMin"`
+	Max   float64 `json:"weaponDamageMax"`
+	Speed float64 `json:"weaponSpeed"`
+}
 type Model struct {
-	Inputs    []SimInput
-	Replay    *Replay
-	Equipment []Equipment
-	Baseline  Comparison
-	Without   map[string]float64
-	Buffs     map[string]string
+	TooltipPlayer *TooltipPlayer
+	Inputs        []SimInput
+	Replay        *Replay
+	Equipment     []Equipment
+	Baseline      Comparison
+	Without       map[string]float64
+	Buffs         map[string]string
 }
 
 type Input struct {
@@ -217,9 +233,11 @@ type Action struct {
 }
 
 type Equipment struct {
-	ItemID  int32  `json:"itemId"`
-	Quality int32  `json:"quality,omitempty"`
-	Name    string `json:"name"`
+	EnchantSpell int32  `json:"enchantSpell,omitempty"`
+	Enchant      string `json:"enchant,omitempty"`
+	ItemID       int32  `json:"itemId"`
+	Quality      int32  `json:"quality,omitempty"`
+	Name         string `json:"name"`
 }
 
 type PracticeView struct {
@@ -228,23 +246,24 @@ type PracticeView struct {
 }
 
 type Report struct {
-	AtOrAbove    int                 `json:"atOrAbove"`
-	Inputs       []SimInput          `json:"inputs,omitempty"`
-	Timeline     RotationTimeline    `json:"timeline"`
-	Practice     []PracticeView      `json:"practice"`
-	Equipment    []Equipment         `json:"equipment"`
-	Profile      Profile             `json:"profile"`
-	Encounter    combatlog.Encounter `json:"encounter"`
-	Player       combatlog.Unit      `json:"player"`
-	Target       combatlog.Unit      `json:"target"`
-	ActualDPS    float64             `json:"actualDps"`
-	AllTargetDPS float64             `json:"allTargetDps"`
-	Benchmark    float64             `json:"benchmark"`
-	Spread       float64             `json:"spread"`
-	Iterations   int                 `json:"iterations"`
-	Findings     []Finding           `json:"findings"`
-	Actions      []Action            `json:"actions"`
-	Auras        []Aura              `json:"auras"`
+	TooltipPlayer *TooltipPlayer      `json:"tooltipPlayer,omitempty"`
+	AtOrAbove     int                 `json:"atOrAbove"`
+	Inputs        []SimInput          `json:"inputs,omitempty"`
+	Timeline      RotationTimeline    `json:"timeline"`
+	Practice      []PracticeView      `json:"practice"`
+	Equipment     []Equipment         `json:"equipment"`
+	Profile       Profile             `json:"profile"`
+	Encounter     combatlog.Encounter `json:"encounter"`
+	Player        combatlog.Unit      `json:"player"`
+	Target        combatlog.Unit      `json:"target"`
+	ActualDPS     float64             `json:"actualDps"`
+	AllTargetDPS  float64             `json:"allTargetDps"`
+	Benchmark     float64             `json:"benchmark"`
+	Spread        float64             `json:"spread"`
+	Iterations    int                 `json:"iterations"`
+	Findings      []Finding           `json:"findings"`
+	Actions       []Action            `json:"actions"`
+	Auras         []Aura              `json:"auras"`
 }
 
 func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings []byte, options Options) (Report, error) {
@@ -322,7 +341,8 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 		return Report{}, err
 	}
 	report := Report{
-		Encounter: pull.Encounter, Player: pull.Player, Target: target, Profile: analyzer.Profile(),
+		TooltipPlayer: model.TooltipPlayer,
+		Encounter:     pull.Encounter, Player: pull.Player, Target: target, Profile: analyzer.Profile(),
 		ActualDPS: bossDamage / pull.Seconds, AllTargetDPS: allDamage / pull.Seconds,
 		Benchmark: model.Baseline.DPS, Spread: model.Baseline.Spread, Iterations: model.Baseline.Iterations,
 		Auras: input.Auras, Equipment: model.Equipment, Inputs: model.Inputs,

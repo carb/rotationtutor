@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -17,7 +18,33 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
+type spellText struct {
+	Name        string            `json:"n,omitempty"`
+	Rank        string            `json:"r,omitempty"`
+	Header      json.RawMessage   `json:"h,omitempty"`
+	Description json.RawMessage   `json:"d,omitempty"`
+	Aura        json.RawMessage   `json:"a,omitempty"`
+	Ranks       []json.RawMessage `json:"x,omitempty"`
+}
+type itemText struct {
+	Name     string    `json:"n"`
+	Quality  int32     `json:"q"`
+	Level    int32     `json:"l"`
+	Required int32     `json:"r"`
+	Subclass string    `json:"t"`
+	Flavor   string    `json:"f"`
+	Effects  [][]int32 `json:"e"`
+}
+type TooltipEffect struct {
+	Trigger  int32     `json:"trigger"`
+	Cooldown int32     `json:"cooldown,omitempty"`
+	Spell    spellText `json:"spell"`
+}
 type Tooltip struct {
+	Spell   *spellText      `json:"spell,omitempty"`
+	Effects []TooltipEffect `json:"effects,omitempty"`
+	Flavor  string          `json:"flavor,omitempty"`
+
 	Name    string   `json:"name"`
 	Quality int32    `json:"quality,omitempty"`
 	Details []string `json:"details,omitempty"`
@@ -36,18 +63,22 @@ var descriptionsData []byte
 
 type Catalog struct {
 	descriptions struct {
-		Spells map[int32]string
-		Items  map[int32][]string
+		Spells   map[int32]spellText
+		Items    map[int32]itemText
+		Enchants map[int32]string
+		Talents  map[string][][]int32
 	}
-	buffs        map[int32]buffSetting
-	byBuff       map[int32]*pb.Consumable
-	itemArtwork  map[int32]string
-	spellArtwork map[int32]string
-	hostedIcons  []string
-	spells       map[int32]*pb.IconData
-	items        map[int32]*pb.UIItem
-	itemIcons    map[int32]*pb.IconData
-	consumables  map[int32]*pb.Consumable
+	enchantSpells map[int32]int32
+	enchantStats  map[int32]string
+	buffs         map[int32]buffSetting
+	byBuff        map[int32]*pb.Consumable
+	itemArtwork   map[int32]string
+	spellArtwork  map[int32]string
+	hostedIcons   []string
+	spells        map[int32]*pb.IconData
+	items         map[int32]*pb.UIItem
+	itemIcons     map[int32]*pb.IconData
+	consumables   map[int32]*pb.Consumable
 }
 
 func NewCatalog() (*Catalog, error) {
@@ -85,6 +116,25 @@ func NewCatalog() (*Catalog, error) {
 	for _, item := range data.Consumables {
 		catalog.consumables[item.Id] = item
 	}
+	catalog.enchantSpells = map[int32]int32{}
+	catalog.enchantStats = map[int32]string{}
+	for _, row := range data.Enchants {
+		catalog.enchantStats[row.EffectId] = strings.Join(conditionalStats(row.UnitStats, ""), " · ")
+		for _, id := range row.ApplySpellIds {
+			apply := catalog.descriptions.Spells[id]
+			if len(apply.Description) == 0 {
+				continue
+			}
+			catalog.enchantSpells[row.EffectId] = id
+			// Some enchant procs carry only a name. Their application spell
+			// supplies the effect description, while the original ID stays intact.
+			if proc, ok := catalog.descriptions.Spells[row.SpellId]; ok && len(proc.Description) == 0 && len(proc.Aura) == 0 {
+				proc.Description = apply.Description
+				catalog.descriptions.Spells[row.SpellId] = proc
+			}
+			break
+		}
+	}
 	catalog.buffs = indexBuffs()
 	catalog.byBuff = indexConsumables(data.Consumables)
 	return catalog, nil
@@ -116,8 +166,14 @@ func (c *Catalog) Icon(kind string, id int32) string {
 	return c.itemIcons[id].GetIcon()
 }
 
-func (c *Catalog) ItemQuality(id int32) int32 {
-	return int32(c.items[id].GetQuality())
+func (c *Catalog) Enchant(id int32) (string, int32) {
+	if spell := c.enchantSpells[id]; spell != 0 {
+		return c.descriptions.Enchants[id], spell
+	}
+	if text := c.enchantStats[id]; text != "" {
+		return text, 0
+	}
+	return c.descriptions.Enchants[id], 0
 }
 
 func (c *Catalog) HostsIcon(icon string) bool {
@@ -159,81 +215,138 @@ var itemIconSlots = map[pb.ItemType]string{
 
 func (c *Catalog) Tooltip(kind string, id int32) (Tooltip, bool) {
 	if kind == "spell" {
-		if id == 20572 {
-			return Tooltip{Name: "Blood Fury", Details: []string{"Orc racial · 2 min cooldown", abilityNotes["Blood Fury"]}}, true
-		}
-		icon := c.spells[id]
+		spell := c.descriptions.Spells[id]
+		entry := Tooltip{Name: spell.Name, Spell: &spell}
 		record := spelldata.Find(id)
-		note := c.descriptions.Spells[id]
-		if record == spelldata.Nil {
-			entry := Tooltip{Name: icon.GetName()}
-			if note != "" {
-				entry.Details = []string{note}
+		if record != spelldata.Nil {
+			if entry.Name == "" {
+				entry.Name = record.Name
 			}
-			return entry, icon != nil || note != ""
+			if spell.Rank == "" {
+				spell.Rank = record.Rank
+			}
+			if d := record.Duration(); d > 0 && d < 24*time.Hour {
+				entry.Details = append(entry.Details, fmt.Sprintf("%g sec base duration", d.Seconds()))
+			}
+			if cd := max(record.Cooldown(), record.CategoryCooldown()); len(spell.Header) == 0 && cd > 0 {
+				entry.Details = append(entry.Details, fmt.Sprintf("%g sec base cooldown", cd.Seconds()))
+			}
 		}
-		entry := Tooltip{Name: record.Name}
-		if record.Rank != "" {
-			entry.Details = append(entry.Details, record.Rank)
+		if entry.Name == "" {
+			entry.Name = c.spells[id].GetName()
 		}
-		if duration := record.Duration(); duration > 0 && duration < 24*time.Hour {
-			entry.Details = append(entry.Details, fmt.Sprintf("%g sec base duration", duration.Seconds()))
+		if id == 20572 {
+			spell.Rank = "Orc racial"
 		}
-		if cooldown := max(record.Cooldown(), record.CategoryCooldown()); cooldown > 0 {
-			entry.Details = append(entry.Details, fmt.Sprintf("%g sec base cooldown", cooldown.Seconds()))
+		if len(spell.Description) == 0 && len(spell.Aura) == 0 {
+			if note := abilityNotes[entry.Name]; note != "" {
+				entry.Details = append(entry.Details, note)
+			}
 		}
-		if note == "" {
-			note = abilityNotes[record.Name]
-		}
-		if note != "" {
-			entry.Details = append(entry.Details, note)
-		}
-		return entry, true
+		return entry, entry.Name != ""
 	}
-
+	if kind != "item" {
+		return Tooltip{}, false
+	}
+	row := c.descriptions.Items[id]
+	entry := Tooltip{Name: row.Name, Quality: row.Quality, Flavor: row.Flavor}
+	for _, effect := range row.Effects {
+		if len(effect) < 3 {
+			continue
+		}
+		spell := c.descriptions.Spells[effect[1]]
+		if spell.Name != "" {
+			entry.Effects = append(entry.Effects, TooltipEffect{Trigger: effect[0], Cooldown: effect[2], Spell: spell})
+		}
+	}
 	if consumable := c.consumables[id]; consumable != nil {
-		entry := Tooltip{Name: consumable.Name}
+		entry.Name = consumable.Name
 		description := strings.TrimPrefix(consumable.Type.String(), "ConsumableType")
 		if description != "Unknown" {
 			entry.Details = append(entry.Details, description)
 		}
-		if id == 7676 {
-			entry.Details = append(entry.Details, "Restores 100 energy · 5 min cooldown")
-		} else {
+		if len(entry.Effects) == 0 {
 			entry.Details = append(entry.Details, itemEffects(consumable.ItemEffects)...)
-		}
-		if lines := c.descriptions.Items[id]; len(lines) > 0 && id != 7676 {
-			entry.Details = append(entry.Details, lines...)
-		} else if note := poisonNotes[id]; note != "" {
-			entry.Details = append(entry.Details, note)
 		}
 		return entry, true
 	}
 	if item := c.items[id]; item != nil {
 		details := make([]string, 0)
-		if item.Ilvl > 0 {
-			details = append(details, fmt.Sprintf("Item level %d", item.Ilvl))
-		}
 		base := item.ScalingOptions[0]
+		if level := max(item.Ilvl, base.GetIlvl()); level > 0 {
+			details = append(details, fmt.Sprintf("Item level %d", level))
+		}
+		if item.ReqLvl > 0 {
+			details = append(details, fmt.Sprintf("Requires level %d", item.ReqLvl))
+		}
+		if len(item.RandomSuffixOptions) > 0 {
+			details = append(details, "Random enchantment")
+		}
 		if item.WeaponSpeed > 0 {
 			details = append(details, fmt.Sprintf("%.0f–%.0f damage · %.2f speed", base.GetWeaponDamageMin(), base.GetWeaponDamageMax(), item.WeaponSpeed))
 		}
 		for _, id := range slices.Sorted(maps.Keys(base.GetStats())) {
 			value := base.Stats[id]
-			name := stats.Stat(id).StatName()
-			if value != 0 && name != "" {
-				details = append(details, fmt.Sprintf("%+g %s", value, name))
+			if value != 0 {
+				details = append(details, statLine(int(id), value))
 			}
 		}
-		details = append(details, itemEffects(item.ItemEffects)...)
-		details = append(details, c.descriptions.Items[id]...)
+		for _, group := range base.GetMobTypeStats() {
+			var names []string
+			for _, mob := range group.MobTypes {
+				names = append(names, strings.TrimPrefix(mob.String(), "MobType"))
+			}
+			details = append(details, conditionalStats(group.UnitStats, strings.Join(names, ", "))...)
+		}
+		for _, area := range base.GetAreaStats() {
+			details = append(details, conditionalStats(area.UnitStats, strings.TrimPrefix(area.AreaType.String(), "AreaType"))...)
+		}
+		if len(entry.Effects) == 0 {
+			details = append(details, itemEffects(item.ItemEffects)...)
+		}
 		if item.SetName != "" {
 			details = append(details, item.SetName)
 		}
-		return Tooltip{Name: item.Name, Quality: int32(item.Quality), Details: details}, true
+		entry.Name, entry.Quality, entry.Details = item.Name, int32(item.Quality), details
+		return entry, true
 	}
-	icon := c.itemIcons[id]
-	return Tooltip{Name: icon.GetName()}, icon != nil
+	if entry.Name == "" {
+		entry.Name = c.itemIcons[id].GetName()
+	}
+	if row.Level > 0 {
+		entry.Details = append(entry.Details, fmt.Sprintf("Item level %d", row.Level))
+	}
+	if row.Subclass != "" {
+		entry.Details = append(entry.Details, row.Subclass)
+	}
+	if row.Required > 0 {
+		entry.Details = append(entry.Details, fmt.Sprintf("Requires level %d", row.Required))
+	}
+	return entry, entry.Name != ""
+}
+
+var statWords = regexp.MustCompile(`([a-z])([A-Z])`)
+
+func statLine(id int, value float64) string {
+	name := stats.Stat(id).StatName()
+	if strings.HasSuffix(name, "Percent") {
+		return fmt.Sprintf("%+g%% %s", value, statWords.ReplaceAllString(strings.TrimSuffix(name, "Percent"), "$1 $2"))
+	}
+	return fmt.Sprintf("%+g %s", value, statWords.ReplaceAllString(name, "$1 $2"))
+}
+
+func conditionalStats(unit *pb.UnitStats, scope string) []string {
+	var details []string
+	for id, value := range unit.GetStats() {
+		if value != 0 {
+			line := statLine(id, value)
+			if scope != "" {
+				line += " (" + scope + ")"
+			}
+			details = append(details, line)
+		}
+	}
+	return details
 }
 
 func itemEffects(effects []*pb.ItemEffect) []string {
@@ -270,9 +383,4 @@ var abilityNotes = map[string]string{
 	"Blood Fury":     "Increases attack power and spell power by 10% for 15 sec.",
 	"Sunder Armor":   "Reduces armor. Stacks up to five times.",
 	"Hemorrhage":     "Increases the target’s Garrote and Rupture damage taken from this rogue.",
-}
-
-var poisonNotes = map[int32]string{
-	8928:  "Weapon poison. Deals instant Nature damage on proc.",
-	20844: "Weapon poison. Applies a stacking Nature damage effect.",
 }
