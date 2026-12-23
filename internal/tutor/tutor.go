@@ -74,6 +74,7 @@ type Comparison struct {
 }
 
 type Model struct {
+	Replay    *Replay
 	Equipment []Equipment
 	Baseline  Comparison
 	Without   map[string]float64
@@ -81,14 +82,16 @@ type Model struct {
 }
 
 type Input struct {
-	Export   []byte
-	Settings []byte
-	Options  Options
-	Duration float64
-	Target   combatlog.Unit
-	Auras    []Aura
-	Actual   map[string]Observed
-	Casts    map[int32][]float64
+	Raid        TimelineTrack
+	ActiveUntil float64
+	Export      []byte
+	Settings    []byte
+	Options     Options
+	Duration    float64
+	Target      combatlog.Unit
+	Auras       []Aura
+	Actual      map[string]Observed
+	Casts       map[int32][]float64
 }
 
 type Simulator interface {
@@ -278,6 +281,14 @@ func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings [
 		}
 		input.Actual[name] = observed
 	}
+	input.Raid = raidTimeline(pull, target.GUID, bossDamage/pull.Seconds)
+	input.ActiveUntil = pull.Seconds
+	for _, event := range pull.Events {
+		if event.Kind == "UNIT_DIED" && event.Target == pull.Player.GUID {
+			input.ActiveUntil = event.At.Seconds()
+			break
+		}
+	}
 	model, err := s.sim.Compare(ctx, input)
 	if err != nil {
 		return Report{}, err
@@ -289,7 +300,7 @@ func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings [
 		Auras: input.Auras, Equipment: model.Equipment,
 	}
 	report.Timeline = RotationTimeline{Interval: TimelineInterval, Sim: model.Baseline.FirstIteration,
-		Raid: raidTimeline(pull, target.GUID, report.ActualDPS)}
+		Raid: input.Raid, Replay: model.Replay}
 	for i := range report.Auras {
 		aura := &report.Auras[i]
 		aura.Modeled = model.Buffs[AuraKey(*aura)]

@@ -23,7 +23,22 @@ type TimelineTrack struct {
 	Damage []float64 `json:"damage"`
 }
 
+type Replay struct {
+	Schedule     []TimelineCast `json:"schedule"`
+	DPS          float64        `json:"dps"`
+	Iterations   int            `json:"iterations"`
+	Casts        []TimelineCast `json:"casts"`
+	Alternatives []Alternative  `json:"alternatives"`
+}
+
+type Alternative struct {
+	Schedule []TimelineCast `json:"schedule"`
+	Gain     float64        `json:"gain"`
+	Track    TimelineTrack  `json:"track"`
+}
+
 type RotationTimeline struct {
+	Replay   *Replay       `json:"replay,omitempty"`
 	Interval int           `json:"interval"`
 	Sim      TimelineTrack `json:"sim"`
 	Raid     TimelineTrack `json:"raid"`

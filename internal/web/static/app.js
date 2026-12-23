@@ -550,6 +550,7 @@ function entity(name, ids, iconOnly = false) {
 function placeTooltip(trigger, content) {
   const title = el("strong", content.name);
   if (content.quality) title.dataset.quality = content.quality;
+  if (trigger.dataset.castTime) title.append(el("small", " · " + trigger.dataset.castTime));
   tooltip.replaceChildren(title, ...(content.details ?? []).map((line) => el("p", line)));
   tooltip.hidden = false;
   const rect = trigger.getBoundingClientRect();

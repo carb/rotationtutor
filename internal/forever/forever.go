@@ -74,6 +74,7 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 	if err != nil {
 		return model, err
 	}
+	model.Replay = replay(ctx, request, input, model.Baseline)
 	model.Without = map[string]float64{}
 	player := request.Raid.Parties[0].Players[0]
 	for _, item := range core.ProtoToEquipment(player.Equipment) {
@@ -451,6 +452,7 @@ func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.C
 	unit := parties[0].Players[0]
 	iter := float64(result.IterationsDone)
 	byName := map[string]tutor.Sample{}
+	manual := map[tutor.Entity]bool{}
 	for _, action := range unit.Actions {
 		id := action.GetId()
 		sample := tutor.Sample{SpellID: id.GetSpellId(), ItemID: id.GetItemId(), Name: actionName(id)}
@@ -458,6 +460,9 @@ func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.C
 			continue
 		}
 		for _, target := range action.Targets {
+			if target.ManualCasts > 0 {
+				manual[tutor.Entity{SpellID: id.GetSpellId(), ItemID: id.GetItemId()}] = true
+			}
 			sample.Casts += float64(target.ManualCasts) / iter
 			sample.DPS += target.Damage / iter / result.AvgIterationDuration
 		}
@@ -512,6 +517,8 @@ func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.C
 	comparison := tutor.Comparison{DPS: dps.GetAvg(), Spread: dps.GetStdev(), Iterations: int(result.IterationsDone), Actions: samples}
 	if capture {
 		comparison.FirstIteration = parseTimeline(result.Logs, result.FirstIterationDuration)
+		// Completed casts include passive procs such as weapon poisons.
+		comparison.FirstIteration.Casts = slices.DeleteFunc(comparison.FirstIteration.Casts, func(c tutor.TimelineCast) bool { return !manual[c.Entity] })
 	}
 	return comparison, nil
 }

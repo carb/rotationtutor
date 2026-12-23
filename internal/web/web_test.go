@@ -143,6 +143,12 @@ func TestRealForeverWorkflow(t *testing.T) {
 		t.Fatalf("unexpected benchmark %.2f with %d iterations", report.Benchmark, report.Iterations)
 	}
 	timeline := report.Timeline
+	if timeline.Replay == nil || len(timeline.Replay.Alternatives) == 0 {
+		t.Fatalf("missing replay alternatives: %+v", timeline.Replay)
+	}
+	if len(timeline.Replay.Casts) != 3 || timeline.Replay.Alternatives[0].Gain <= 0 || len(timeline.Replay.Alternatives[0].Track.Casts) == 0 {
+		t.Fatal("expected three manual replay casts and a higher-DPS alternative")
+	}
 	if timeline.Interval != 5 || len(timeline.Sim.Casts) < 20 || timeline.Sim.DPS <= 100 ||
 		len(timeline.Sim.Damage) != 30 || len(timeline.Raid.Damage) != 30 ||
 		timeline.Raid.DPS != report.ActualDPS || len(timeline.Raid.Casts) != 3 {

@@ -1,91 +1,162 @@
 "use strict";
 
 function timelineView(result) {
-  const timeline = result.timeline;
-  const interval = timeline.interval;
+  const {sim, raid, replay, interval} = result.timeline;
   const duration = result.encounter.seconds;
-  const bucketCount = Math.ceil(duration / interval);
-  const bucketFor = (at) => Math.min(Math.floor(at / interval), bucketCount - 1);
-  const views = [timeline.sim, timeline.raid].map((track) => {
-    const casts = Array.from({length: bucketCount}, () => []);
-    for (const cast of track.casts ?? []) casts[bucketFor(cast.at)].push(cast);
-    return {...track, casts};
-  });
-  const findings = result.practice.find((view) => view.profile.id === "dps")?.findings ?? [];
-  const marks = Array.from({length: bucketCount}, () => []);
-  const pullFindings = [];
-  for (const finding of findings) {
-    const buckets = new Set((finding.issueAt ?? []).map(bucketFor));
-    if (buckets.size) {
-      for (const bucket of buckets) marks[bucket].push(finding);
-    } else {
-      pullFindings.push(finding);
-    }
-  }
-
+  const plans = replay?.alternatives ?? [];
   const scroll = el("div", undefined, "timeline-scroll");
   scroll.tabIndex = 0;
   scroll.setAttribute("aria-label", "Rotation timeline");
-  const table = el("table", undefined, "timeline");
-  const columns = ["Time", "WoWSims · 1 iteration", "Raid log", "Deviations"];
-  const header = table.createTHead().insertRow();
-  for (const [index, label] of columns.entries()) {
-    const cell = el("th", index === 0 ? "" : label);
-    cell.scope = "col";
-    if (index === 0) cell.setAttribute("aria-label", label);
-    if (index === 1 || index === 2) {
-      cell.append(el("small", `${textNumber.format(views[index - 1].dps)} target DPS`, "muted"));
-    }
-    if (index === 3 && pullFindings.length) {
-      const overview = el("details", undefined, "timeline-overview");
-      overview.append(el("summary", `Whole pull (${pullFindings.length})`), ...pullFindings.map((finding) => timelineNote(finding)));
-      cell.append(overview);
-    }
-    header.append(cell);
+  const header = el("div", undefined, "timeline-head");
+  const diagram = el("div", undefined, "timeline-diagram");
+  const scale = 36;
+  const y = seconds => `${seconds * scale}px`;
+  diagram.style.height = y(duration);
+  diagram.style.setProperty("--second", y(1));
+  const axis = el("div", undefined, "time-axis");
+  for (let at = 0; at <= duration; at += interval) {
+    const tick = el("span", time(at).replace(/\.0$/, ""));
+    tick.style.top = y(at);
+    axis.append(tick);
   }
-  const body = table.createTBody();
-  for (let index = 0; index < bucketCount; index++) {
-    const row = body.insertRow();
-    const from = index * interval;
-    const seconds = Math.min(interval, duration - from);
-    const axis = el("th", index % 2 === 0 ? time(from).replace(/\.0$/, "") : "");
-    axis.scope = "row";
-    if (index % 2 !== 0) axis.setAttribute("aria-label", time(from));
-    row.append(axis);
-    for (const [lane, track] of views.entries()) {
-      const cell = row.insertCell();
-      cell.append(timelineLane(track.casts[index], track.damage?.[index], seconds, lane === 1 && marks[index].length > 0));
-    }
-    const notes = row.insertCell();
-    for (const finding of marks[index]) {
-      const times = finding.issueAt.filter((at) => bucketFor(at) === index);
-      notes.append(timelineNote(finding, times));
-    }
+  diagram.append(axis);
+  const peak = Math.max(1, ...[sim, raid, ...plans.map(plan => plan.track)]
+    .flatMap(track => track.damage ?? []));
+  const lane = (track, changes) => timelineLane(track, changes, {duration, interval, peak, y});
+  const heading = (title, value) => {
+    const label = el("div", title);
+    label.append(el("small", value));
+    return label;
+  };
+  const dps = value => `${textNumber.format(value)} DPS`;
+  const adjusted = el("div", undefined, "plan-heading");
+  header.append(el("div"), heading("WoWSims", dps(sim.dps)), heading("Raid log", dps(raid.dps)), adjusted);
+  const recorded = lane(raid);
+  diagram.append(lane(sim), recorded);
+  if (plans.length) {
+    const choose = el("select");
+    choose.setAttribute("aria-label", "Adjusted rotation");
+    plans.forEach((plan, i) => choose.add(new Option(`Plan ${i + 1}   +${dps(plan.gain)}`, i)));
+    const summary = el("small", `vs ${dps(replay.dps)} replay · ${replay.iterations} runs`);
+    adjusted.append(choose, summary);
+    const redraw = () => {
+      const plan = plans[choose.selectedIndex];
+      const edits = timelineChanges(replay.schedule, plan.schedule);
+      const changes = new Map();
+      const affected = new Set();
+      // Show instructions only for deliberate edits. A later cast may fail
+      // in one iteration due to resource variance.
+      const executed = new Set(plan.track.casts ?? []);
+      for (const [attempt, change] of edits) {
+        if (change?.skip) {
+          changes.set(attempt, change);
+          affected.add(attempt);
+          continue;
+        }
+        const cast = [...executed].find(c => sameAction(c, attempt) &&
+          c.at >= attempt.at - 0.001 && c.at < attempt.at + 1);
+        if (!cast) continue;
+        executed.delete(cast);
+        changes.set(cast, change);
+        if (change?.source) affected.add(change.source);
+      }
+      for (const cast of executed) changes.set(cast, null);
+      recorded.querySelectorAll(".cast-marker").forEach((marker, index) => {
+        marker.classList.toggle("affected", affected.has(replay.schedule[index]));
+      });
+      const next = lane(plan.track, changes);
+      diagram.querySelector(".adjusted")?.remove();
+      diagram.append(next);
+    };
+    choose.addEventListener("change", redraw);
+    redraw();
+  } else {
+    adjusted.append(heading("Adjusted", replay ? "No clear gain" : "Replay unavailable"));
   }
-  scroll.append(table);
+  const fit = () => {
+    const widths = [...diagram.querySelectorAll(".cast-lane")].map((lane, i) =>
+      (Number(lane.dataset.slots) * 40 + 52) / (i === 2 ? 1.28 : 1));
+    scroll.style.setProperty("--timeline-width", `${Math.max(575, 88 + Math.max(...widths) * 3.28)}px`);
+  };
+  header.addEventListener("change", fit);
+  fit();
+  scroll.append(header, diagram);
   return scroll;
 }
 
-function timelineLane(casts, damage, seconds, flagged) {
-  const lane = el("div", undefined, flagged ? "timeline-lane flagged" : "timeline-lane");
-  if (damage !== undefined) lane.append(el("small", `${textNumber.format(damage / seconds)} DPS`, "timeline-rate"));
-  for (const cast of casts) {
-    const row = el("div", undefined, "timeline-cast");
-    const name = cast.name || (cast.entity.itemId ? `Item ${cast.entity.itemId}` : `Spell ${cast.entity.spellId}`);
-    row.append(el("time", time(cast.at)), entity(name, cast.entity));
-    lane.append(row);
-  }
-  return lane;
+function sameAction(a, b) {
+  return a.entity.spellId === b.entity.spellId && a.entity.itemId === b.entity.itemId;
 }
 
-function timelineNote(finding, times) {
-  const note = el("div", undefined, "timeline-note");
-  note.append(el("strong", finding.focus || finding.title));
-  if (finding.focus) note.append(el("span", finding.title, "muted"));
-  if (times?.length) {
-    note.append(el("small", [...new Set(times.map(time))].join(", "), "timeline-note-label"));
+// Match unchanged casts first, then nearby shifts, then substitutions.
+
+function timelineChanges(before, after) {
+  const remaining = new Set(before);
+  const changes = new Map();
+
+  for (const [limit, replace] of [[0.15, false], [4, false], [0.3, true]]) {
+    for (const cast of after) {
+      if (changes.has(cast)) continue;
+      let nearest;
+      let distance = limit;
+      for (const old of remaining) {
+        const delta = Math.abs(cast.at - old.at);
+        if (delta <= distance && (replace || sameAction(old, cast))) {
+          nearest = old;
+          distance = delta;
+        }
+      }
+      if (!nearest) continue;
+      remaining.delete(nearest);
+      const offset = cast.at - nearest.at;
+      const shift = offset < 0 ? "earlier" : "later";
+      changes.set(cast, replace ? {old: nearest, source: nearest} :
+        distance <= 0.15 ? null : {source: nearest, label: `${Math.abs(offset).toFixed(1)}s ${shift}`});
+    }
   }
-  if (finding.metrics?.length) note.append(measurements(finding.metrics));
-  if (finding.dps) note.append(el("span", `~${textNumber.format(finding.dps)} DPS`, "estimate"));
-  return note;
+  for (const cast of after) if (!changes.has(cast)) changes.set(cast, {label: "Add"});
+  for (const cast of remaining) changes.set(cast, {label: "Skip", skip: true});
+  return changes;
+}
+
+function timelineLane(track, changes, {duration, interval, peak, y}) {
+  const lane = el("div", undefined, changes ? "cast-lane adjusted" : "cast-lane");
+  (track.damage ?? []).forEach((amount, index) => {
+    const seconds = Math.min(interval, duration - index * interval);
+    if (seconds <= 0) return;
+    const band = el("div", undefined, "damage-band");
+    band.style.top = y(index * interval);
+    band.style.height = y(seconds);
+    band.style.setProperty("--fill", `${100 * amount / peak}%`);
+    if (seconds >= 1) band.append(el("small", textNumber.format(amount / seconds)));
+    lane.append(band);
+  });
+  const casts = changes ? [...changes.keys()].sort((a,b) => a.at - b.at) : track.casts ?? [];
+  const ends = [];
+  const icon = cast => {
+    const node = entity(cast.name, cast.entity, true);
+    node.dataset.castTime = time(cast.at);
+    node.setAttribute("aria-label", `${cast.name} · ${time(cast.at)}`);
+    return node;
+  };
+  for (const cast of casts) {
+    const change = changes?.get(cast);
+    const marker = el("div", undefined, "cast-marker");
+    marker.style.top = y(cast.at);
+    // Reserve horizontal slots only while icons intersect on the time axis.
+    let slot = 0;
+    const width = change?.old ? 2 : change?.label ? Math.ceil((36 + change.label.length * 7) / 40) : 1;
+    while (ends.slice(slot, slot + width).some(end => end > cast.at)) slot++;
+    for (let n = slot; n < slot + width; n++) ends[n] = cast.at + 0.9;
+    marker.style.left = `${slot * 40}px`;
+    if (change) {
+      marker.classList.add(change.skip ? "removed" : "changed");
+      if (change.old) marker.append(icon(change.old), el("span", "→"));
+    }
+    marker.append(icon(cast));
+    if (change?.label) marker.append(el("span", change.label));
+    lane.append(marker);
+  }
+  lane.dataset.slots = ends.length;
+  return lane;
 }
