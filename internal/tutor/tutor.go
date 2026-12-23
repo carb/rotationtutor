@@ -276,6 +276,9 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 		if event.At < 0 || event.At.Seconds() > pull.Seconds || event.Source != pull.Player.GUID {
 			continue
 		}
+		if event.Kind == "RESOURCE_GAIN" || event.Kind == "SWING_CAST" {
+			continue
+		}
 		name, _ := castIdentity(event.ID, event.Name)
 		if name == "" {
 			continue
@@ -326,7 +329,7 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 			report.AtOrAbove++
 		}
 	}
-	report.Timeline = RotationTimeline{Interval: TimelineInterval, Sim: model.Baseline.FirstIteration,
+	report.Timeline = RotationTimeline{Values: model.Baseline.Values, Interval: TimelineInterval, Sim: model.Baseline.FirstIteration,
 		Raid: input.Raid, Replay: model.Replay}
 	for i := range report.Auras {
 		aura := &report.Auras[i]

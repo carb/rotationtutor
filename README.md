@@ -36,6 +36,10 @@ For boss stats, consumables, or a custom rotation, load the full **Export → JS
 - **Raid estimate** is the Warcraft Logs default. It adds plausible buffs when both the provider class appears in the fight and the ability appears in report-wide metadata. This cannot establish which player received a buff or its uptime. The shared attack power food aura is treated as 40 AP. **Auras** lists inferred inputs separately from measured uptime. Gear procs roll independently in WoWSims.
 - **WoWSims JSON** keeps the full export's buff configuration. Set the encounter in that export for custom boss stats. The default encounter recognizes Chillhowl (NPC 259867) as a Beast.
 
+**Timeline** plots the sampled DPS distribution. The marker percentile is the fraction strictly below the log. The example uses a median run when that beats the log, otherwise the lower median of runs above the log. If none are higher it shows P90. The optimizer keeps its separate near-mean reference.
+
+For Warcraft Logs pulls, **Hits & procs** compares the displayed example and the original pull by timestamp. Sim MAP is WoWSims melee attack power before target-specific bonuses. Log AP is the source snapshot when available. The two fields can differ substantially. See the [Chillhowl audit](docs/chillhowl.md) for hit counts, resource procs and AP sensitivity.
+
 The benchmark counts runs reaching the logged DPS. The replay separately attempts logged casts with fresh random rolls. Warcraft Logs plans and estimated practice gains pause when logged DPS is more than three replay standard deviations from the replay mean. This is a diagnostic threshold. Passing it cannot establish that all inputs match.
 
 The benchmark uses one continuously available target and the recorded pull duration. Movement, target swaps, deaths, and incomplete aura history affect the comparison. DPS impact estimates use one simulation per disabled ability and can overlap.

@@ -76,7 +76,37 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 	if err != nil {
 		return model, err
 	}
-	model.Replay = replay(ctx, request, input, model.Baseline)
+	// Keep the optimizer's reference independent of the displayed seed.
+	values := model.Baseline.Values
+	if len(values) > 0 {
+		representative, display := referenceSeeds(values, input.Raid.DPS)
+		trace := func(index int) (tutor.TimelineTrack, error) {
+			one := proto.CloneOf(request)
+			one.SimOptions.Iterations = 1
+			one.SimOptions.RandomSeed += int64(index)
+			example, err := run(ctx, one, true)
+			if err != nil {
+				return tutor.TimelineTrack{}, err
+			}
+			if math.Abs(example.DPS-values[index]) > 0.001 {
+				return tutor.TimelineTrack{}, errors.New("WoWSims seed did not reproduce its sampled DPS")
+			}
+			track := example.FirstIteration
+			track.DPS = example.DPS
+			return track, nil
+		}
+		model.Baseline.FirstIteration, err = trace(representative)
+		if err != nil {
+			return model, err
+		}
+		model.Replay = replay(ctx, request, input, model.Baseline)
+		if display != representative {
+			model.Baseline.FirstIteration, err = trace(display)
+			if err != nil {
+				return model, err
+			}
+		}
+	}
 	if request.Encounter.Targets[0].MobType == pb.MobType_MobTypeBeast {
 		model.Inputs = append(model.Inputs, tutor.SimInput{Name: input.Target.Name, Source: "Beast"})
 	}
@@ -555,8 +585,7 @@ func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.C
 		return tutor.Comparison{}, errors.New("WoWSims produced no damage. Check the gear, talents and APL")
 	}
 	comparison := tutor.Comparison{DPS: dps.GetAvg(), Spread: dps.GetStdev(), Iterations: int(result.IterationsDone), Actions: samples}
-	// Replay the seed closest to the benchmark mean. The maximum depends
-	// heavily on crit luck and the number of requested iterations.
+
 	if values := dps.GetAllValues(); len(values) > 0 && !capture {
 		comparison.Values = values
 		comparison.Procs = map[int32]bool{}
@@ -565,20 +594,7 @@ func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.C
 				comparison.Procs[id] = true
 			}
 		}
-		nearest := 0
-		for i, value := range values {
-			if math.Abs(value-dps.Avg) < math.Abs(values[nearest]-dps.Avg) {
-				nearest = i
-			}
-		}
-		request.SimOptions.SaveAllValues = false
-		request.SimOptions.Iterations = 1
-		request.SimOptions.RandomSeed += int64(nearest)
-		example, err := run(ctx, request, true)
-		if err != nil {
-			return tutor.Comparison{}, err
-		}
-		comparison.FirstIteration = example.FirstIteration
+
 	}
 	if capture {
 		comparison.FirstIteration = parseTimeline(result.Logs, result.FirstIterationDuration)

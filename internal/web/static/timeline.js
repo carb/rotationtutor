@@ -30,7 +30,9 @@ function timelineView(result) {
   };
   const dps = value => `${textNumber.format(value)} DPS`;
   const adjusted = el("div", undefined, "plan-heading");
-  header.append(el("div"), heading("WoWSims", dps(sim.dps) + " · single run"), heading("Raid log", dps(raid.dps)), adjusted);
+  const samples = result.timeline.values ?? [];
+  const selection = samples.some(v => v > raid.dps) ? "example" : "P90 · no higher run";
+  header.append(el("div"), heading("WoWSims", dps(sim.dps) + " · " + selection), heading("Raid log", dps(raid.dps)), adjusted);
   const recorded = lane(raid);
   diagram.append(lane(sim), recorded);
   if (plans.length) {
@@ -72,7 +74,7 @@ function timelineView(result) {
     choose.addEventListener("change", redraw);
     redraw();
   } else if (replay?.mismatch) {
-    adjusted.append(heading("Plans paused", `Replay ${dps(replay.dps)} · SD ${textNumber.format(replay.spread)}`));
+    adjusted.append(heading("Replay outside ±3 SD", `${dps(replay.dps)} · plans paused`));
     diagram.append(lane({...raid, casts: replay.casts, damage: []}));
   } else {
     adjusted.append(heading("Adjusted", replay ? "No clear gain" : "Replay unavailable"));
@@ -87,7 +89,11 @@ function timelineView(result) {
   header.addEventListener("change", fit);
   fit();
   scroll.append(header, diagram);
-  return scroll;
+  const view = el("div");
+  if (samples.length) view.append(distribution(result.timeline));
+  if (raid.events?.length && sim.events?.length) view.append(eventComparison(sim, raid));
+  view.append(scroll);
+  return view;
 }
 
 function sameAction(a, b) {

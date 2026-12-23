@@ -261,3 +261,26 @@ button.entity:hover:not(:disabled), button.entity:focus-visible { background: tr
 .wcl-row { display: flex; gap: .4rem; margin: .45rem 0; }
 .wcl-row input { min-width: 0; flex: 1; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); padding: .4rem; }
 .wcl-row select { width: 7rem; margin: 0; }
+
+.distribution { margin: .2rem .25rem .5rem; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.distribution-labels, .distribution-axis { display: flex; justify-content: space-between; color: var(--muted); }
+.distribution strong, .log-event td:nth-child(2) { color: #75deba; }
+.histogram {
+  position: relative; margin: .5rem 0 .22rem; display: flex; align-items: end;
+  gap: 1px; height: 64px; border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(to top, transparent 0 15px, #ffffff09 15px 16px);
+}
+.histogram div { flex: 1; background: #c6a46e; }
+.histogram div:hover { background: #ffe2ac; }
+.histogram i { position: absolute; inset-block: 0; width: 2px; background: #75deba; box-shadow: 0 0 0 1px #161719aa; }
+.histogram i::before { content: ""; position: absolute; left: -3px; border: 4px solid transparent; border-top: 6px solid #75deba; }
+.event-compare { margin-bottom: .5rem; }
+.event-compare summary { color: var(--muted); padding: .25rem 0; }
+.event-compare select { margin: .2rem 0; width: min(100%, 12rem); }
+.event-panel { max-height: 34vh; overflow: auto; }
+.event-panel table { font-size: .77rem; white-space: nowrap; }
+.event-panel th { position: sticky; top: 0; background: var(--panel); }
+.event-panel :is(td,th):is(:first-child,:nth-last-child(-n+3)) { text-align: right; }
+.sim-event td:nth-child(2) { color: var(--gold); }
+.event-totals { font-size: .76rem; margin: .4rem 0; line-height: 1.6; color: #75deba; }
+.event-totals div:first-child { color: var(--gold); }

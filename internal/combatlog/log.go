@@ -32,15 +32,18 @@ type Encounter struct {
 }
 
 type Event struct {
-	At     time.Duration
-	Kind   string
-	Source string
-	Target string
-	ID     int32
-	Name   string
-	Amount float64
-	Stacks int
-	Aura   string
+	AttackPower int
+	Outcome     string
+	Gain        int
+	At          time.Duration
+	Kind        string
+	Source      string
+	Target      string
+	ID          int32
+	Name        string
+	Amount      float64
+	Stacks      int
+	Aura        string
 	// Melee misses retain their outcome so the report can distinguish parries.
 	Miss string
 	// Item/energy fields in the advanced block describe the info GUID.

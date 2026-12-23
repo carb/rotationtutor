@@ -1,7 +1,11 @@
 package forever
 
 import (
+	"cmp"
+	"math"
 	"regexp"
+	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -21,6 +25,7 @@ var timelineDamage = regexp.MustCompile(`^\[Target 1\].* for ([0-9.]+) damage \(
 
 func parseTimeline(log string, duration float64) tutor.TimelineTrack {
 	track := tutor.NewTimelineTrack(duration)
+	stats := strikeStats{}
 	if duration <= 0 {
 		return track
 	}
@@ -34,6 +39,9 @@ func parseTimeline(log string, duration float64) tutor.TimelineTrack {
 			continue
 		}
 		at, err := strconv.ParseFloat(match[1], 64)
+		if err == nil && at <= duration {
+			stats.parse(&track, at, match[2])
+		}
 		if res := timelineResource.FindStringSubmatch(match[2]); res != nil {
 			value, _ := strconv.ParseFloat(res[2], 64)
 			capacity, _ := strconv.Atoi(res[3])
@@ -67,4 +75,31 @@ func parseTimeline(log string, duration float64) tutor.TimelineTrack {
 	}
 	track.DPS = damage / duration
 	return track
+}
+
+// For below-median pulls show a typical run. Otherwise show the lower
+// median of the strictly better runs. Fall back to P90 when none beat it.
+func referenceSeeds(values []float64, logDPS float64) (int, int) {
+	order := make([]int, len(values))
+	var mean float64
+	for i, v := range values {
+		order[i] = i
+		mean += v / float64(len(values))
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(values[a], values[b]) })
+	representative := 0
+	for i, v := range values {
+		if math.Abs(v-mean) < math.Abs(values[representative]-mean) {
+			representative = i
+		}
+	}
+	first := sort.Search(len(order), func(i int) bool { return values[order[i]] > logDPS })
+	rank := (len(order) - 1) / 2
+	if first > rank {
+		rank = first + (len(order)-first-1)/2
+	}
+	if first == len(order) {
+		rank = (len(order) - 1) * 9 / 10
+	}
+	return representative, order[rank]
 }

@@ -37,13 +37,14 @@ type report struct {
 	}
 }
 type event struct {
-	TalentTree                                  []talent
-	Expansion                                   string
-	Timestamp                                   float64
-	Type                                        string
-	SourceID, TargetID, TargetInstance, HitType int
-	AbilityGameID                               int32
-	Ability                                     struct {
+	AttackPower, ResourceActor, ResourceChange, ResourceChangeType, Waste int
+	TalentTree                                                            []talent
+	Expansion                                                             string
+	Timestamp                                                             float64
+	Type                                                                  string
+	SourceID, TargetID, TargetInstance, HitType                           int
+	AbilityGameID                                                         int32
+	Ability                                                               struct {
 		GUID int32
 		Name string
 	}
@@ -184,7 +185,28 @@ func (b *builder) add(e event) {
 		event.Target = fmt.Sprintf("Creature-WCL-%d-%d", e.TargetID, max(1, e.TargetInstance))
 	}
 	switch e.Type {
+	case "resourcechange":
+		if !own || e.TargetID != e.SourceID || e.ResourceChange <= 0 {
+			return
+		}
+		switch e.ResourceChangeType {
+		case 3:
+			event.PowerName = "Energy"
+		case 4:
+			event.PowerName = "CP"
+		default:
+			return
+		}
+		event.Kind = "RESOURCE_GAIN"
+		event.Gain = max(0, e.ResourceChange-e.Waste)
 	case "cast":
+		if own && e.ResourceActor == 1 {
+			event.AttackPower = e.AttackPower
+		}
+		if own && id == 1 {
+			event.Kind = "SWING_CAST"
+			break
+		}
 		if !own || id <= 1 {
 			return
 		}
@@ -229,6 +251,25 @@ func (b *builder) add(e event) {
 			b.result.Encounter.Targets = append(b.result.Encounter.Targets, combatlog.Unit{GUID: event.Target, Name: enemy, NPCID: b.npcIDs[e.TargetID]})
 		}
 		event.Amount = max(0, e.Amount)
+		switch e.HitType {
+		case 0:
+			event.Outcome = "Miss"
+		case 1:
+			event.Outcome = "Hit"
+		case 2:
+			event.Outcome = "Crit"
+		case 6:
+			event.Outcome = "Glance"
+		case 7:
+			event.Outcome = "Dodge"
+		case 8:
+			event.Outcome = "Parry"
+		default:
+			event.Outcome = "Other"
+		}
+		if e.ResourceActor == 1 {
+			event.AttackPower = e.AttackPower
+		}
 		event.Kind = "SPELL_DAMAGE"
 		if e.Tick {
 			event.Kind = "SPELL_PERIODIC_DAMAGE"

@@ -22,8 +22,9 @@ type TimelineCast struct {
 }
 
 type TimelineTrack struct {
-	DPS   float64        `json:"dps"`
-	Casts []TimelineCast `json:"casts"`
+	Events []TraceEvent   `json:"events,omitempty"`
+	DPS    float64        `json:"dps"`
+	Casts  []TimelineCast `json:"casts"`
 	// Damage totals use the same five-second buckets for both sources.
 	Damage []float64 `json:"damage"`
 }
@@ -45,6 +46,7 @@ type Alternative struct {
 }
 
 type RotationTimeline struct {
+	Values   []float64     `json:"values,omitempty"`
 	Replay   *Replay       `json:"replay,omitempty"`
 	Interval int           `json:"interval"`
 	Sim      TimelineTrack `json:"sim"`
@@ -66,6 +68,9 @@ func (t *TimelineTrack) AddDamage(at, amount float64) {
 func raidTimeline(pull combatlog.Pull, target string, dps float64) TimelineTrack {
 	track := NewTimelineTrack(pull.Seconds)
 	track.DPS = dps
+	if pull.FromReport {
+		track.Events = raidEvents(pull, target)
+	}
 	for _, e := range pull.Events {
 		at := e.At.Seconds()
 		if e.Source != pull.Player.GUID || at < 0 || at > pull.Seconds {

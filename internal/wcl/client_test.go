@@ -87,3 +87,15 @@ func TestRejectInvalidLinks(t *testing.T) {
 		}
 	}
 }
+
+func TestAttackPowerAndResources(t *testing.T) {
+	b := builder{result: &Import{}, rogues: map[int]bool{10: true}, targets: map[string]bool{}, enemies: map[int]string{6: "Boss"}}
+	b.add(event{SourceID: 10, TargetID: 6, Type: "cast", AbilityGameID: 1, ResourceActor: 1, AttackPower: 2145})
+	b.add(event{SourceID: 10, TargetID: 6, Type: "damage", AbilityGameID: 1, ResourceActor: 2, AttackPower: 337, HitType: 2, Amount: 493})
+	b.add(event{SourceID: 10, TargetID: 10, Type: "resourcechange", AbilityGameID: 27788, ResourceChangeType: 3, ResourceChange: 20, Waste: 3})
+	b.add(event{SourceID: 10, TargetID: 10, Type: "resourcechange", AbilityGameID: 14157, ResourceChangeType: 4, ResourceChange: 1})
+	rows := b.result.Events
+	if len(rows) != 4 || rows[0].AttackPower != 2145 || rows[1].AttackPower != 0 || rows[1].Outcome != "Crit" || rows[2].Gain != 17 || rows[2].Amount != 0 || rows[3].PowerName != "CP" {
+		t.Fatal(rows)
+	}
+}
