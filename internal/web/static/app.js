@@ -602,7 +602,7 @@ function render(result) {
     {label: "Cast times", number: true, value: (a) => a.casts?.[0], display: (a) => times(a.casts) || "—"},
   ], actions, 1, "actions-table");
   const auraTable = dataTable("Auras", [
-    {label: "Aura", value: (a) => a.name, display: (a) => a.entity && !a.entity.spellId && !a.entity.itemId ? a.name : entity(a.name, a.entity ?? {spellId: a.id})},
+    {label: "Aura", value: (a) => a.name, display: auraEntity},
     {label: "Scope", value: (a) => a.side},
     {label: "Uptime", number: true, value: (a) => a.coverage, display: (a) => a.coverage == null ? "—" : `${textNumber.format(a.coverage * 100)}%`},
     {label: "Pre-pull", number: true, value: (a) => a.prepull,
@@ -631,12 +631,23 @@ function render(result) {
 const tooltips = new Map();
 let activeEntity = null;
 
+function auraEntity(aura) {
+  const node = entity(aura.name, aura.entity ?? {spellId: aura.id});
+  const context = [aura.side];
+  if (aura.coverage != null) context.push(`${textNumber.format(aura.coverage * 100)}% · ${textNumber.format(aura.seconds)}s`);
+  if (aura.modeled) context.push(aura.modeled);
+  node.dataset.context = context.join(" · ");
+  return node;
+}
+
 function entity(name, ids, iconOnly = false) {
   const kind = ids?.itemId ? "item" : "spell";
   const id = ids?.itemId || ids?.spellId;
-  if (!id) return el("span", name);
-  const trigger = el("button", undefined, `entity${iconOnly ? " icon-only" : ""}`);
-  trigger.type = "button";
+  if (!Number.isSafeInteger(id) || id <= 0 || (kind === "spell" && id === 1)) return el("span", name);
+  const trigger = el("a", undefined, `entity${iconOnly ? " icon-only" : ""}`);
+  trigger.href = `https://www.wowhead.com/forever/${kind}=${id}`;
+  trigger.target = "_blank";
+  trigger.rel = "noopener noreferrer";
   if (iconOnly) trigger.setAttribute("aria-label", name);
   if (ids.quality) trigger.dataset.quality = ids.quality;
   const icon = el("img");
@@ -658,13 +669,13 @@ function entity(name, ids, iconOnly = false) {
       tooltips.set(path, fetch(path, {cache: "no-cache"}).then((response) => response.ok ? response.json() : null).catch(() => null));
     }
     const data = await tooltips.get(path);
-    if (activeEntity === trigger && data) placeTooltip(trigger, {...data, name: data.name || name});
+    if (activeEntity === trigger && trigger.isConnected && data) placeTooltip(trigger, {...data, name: data.name || name});
   };
   trigger.addEventListener("pointerenter", show);
   trigger.addEventListener("focus", show);
   trigger.addEventListener("pointerleave", hideTooltip);
   trigger.addEventListener("blur", hideTooltip);
-  trigger.addEventListener("click", show);
+  trigger.addEventListener("click", hideTooltip);
   return trigger;
 }
 
@@ -673,7 +684,7 @@ function placeTooltip(trigger, content) {
   if (content.quality) title.dataset.quality = content.quality;
   if (trigger.dataset.castTime) title.append(el("small", " · " + trigger.dataset.castTime));
   const details = [...(content.details ?? [])];
-  if (trigger.dataset.resources) details.unshift(trigger.dataset.resources);
+  if (trigger.dataset.context) details.unshift(trigger.dataset.context);
   tooltip.replaceChildren(title, ...details.map((line) => el("p", line)));
   tooltip.hidden = false;
   const rect = trigger.getBoundingClientRect();

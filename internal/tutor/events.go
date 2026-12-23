@@ -9,6 +9,7 @@ import (
 // AttackPower is a source snapshot. WCL may report the target's stats
 // on damage instead, so pair only matching cast and damage records.
 type TraceEvent struct {
+	Entity      Entity  `json:"entity"`
 	At          float64 `json:"at"`
 	Name        string  `json:"name"`
 	Result      string  `json:"result"`
@@ -26,10 +27,11 @@ func raidEvents(pull combatlog.Pull, target string) []TraceEvent {
 		row := TraceEvent{At: e.At.Seconds(), Name: e.Name}
 		switch {
 		case e.Kind == "RESOURCE_GAIN":
-			row.Name, _ = castIdentity(e.ID, e.Name)
+			row.Name, row.Entity = castIdentity(e.ID, e.Name)
 			row.Result = e.PowerName
 			row.Amount = float64(e.Gain)
 		case e.Target == pull.Player.GUID && (e.ID == 20007 || e.ID == 16551):
+			row.Entity.SpellID = e.ID
 			switch e.Kind {
 			case "SPELL_AURA_APPLIED":
 				row.Result = "Gain"
@@ -52,6 +54,7 @@ func raidEvents(pull combatlog.Pull, target string) []TraceEvent {
 			if e.Outcome == "" {
 				continue
 			}
+			row.Entity.SpellID = id
 			row.Result = e.Outcome
 			row.Amount = e.Amount
 			row.AttackPower = float64(e.AttackPower)

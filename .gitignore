@@ -1,2 +1,3 @@
 /.deps/
 /bin/
+/internal/forever/descriptions_gen.json

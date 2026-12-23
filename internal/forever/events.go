@@ -28,19 +28,23 @@ func (stats strikeStats) parse(track *tutor.TimelineTrack, at float64, line stri
 		row.Name = "Melee"
 		if m[1] == "SpellID: 16511" {
 			row.Name = "Hemorrhage"
+			row.Entity.SpellID = 16511
 		}
 		row.Result = m[3]
 		row.Amount = number(m[4])
 		row.AttackPower = stats[m[1]]
 		delete(stats, m[1])
 	} else if m := procLine.FindStringSubmatch(line); m != nil {
-		row.Name = actionName(&pb.ActionID{RawId: &pb.ActionID_SpellId{SpellId: int32(number(m[2]))}})
+		row.Entity.SpellID = int32(number(m[2]))
+		row.Name = actionName(&pb.ActionID{RawId: &pb.ActionID_SpellId{SpellId: row.Entity.SpellID}})
 		row.Result = map[string]string{"gained": "Gain", "refreshed": "Refresh", "faded": "Fade"}[m[1]]
 	} else if m := resourceLine.FindStringSubmatch(line); m != nil {
 		id := int32(number(m[3]))
 		if m[2] == "ItemID" {
+			row.Entity.ItemID = id
 			row.Name = actionName(&pb.ActionID{RawId: &pb.ActionID_ItemId{ItemId: id}})
 		} else {
+			row.Entity.SpellID = id
 			row.Name = actionName(&pb.ActionID{RawId: &pb.ActionID_SpellId{SpellId: id}})
 		}
 		row.Amount = number(m[5]) - number(m[4])

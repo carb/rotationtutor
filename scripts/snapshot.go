@@ -25,6 +25,7 @@ func check(err error) {
 
 func main() {
 	const root = ".deps/forever"
+	descriptions(root)
 	meta, err := exec.Command("git", "-C", root, "show", "-s", "--format=%H %cI", "HEAD").Output()
 	check(err)
 	parts := strings.Fields(string(meta))
@@ -72,4 +73,53 @@ var snapshot=versions.Snapshot{Revision:Revision,Date:%q,Data:[]versions.Data{
 	code, err := format.Source([]byte(source))
 	check(err)
 	check(os.WriteFile("internal/forever/snapshot_gen.go", code, 0644))
+}
+
+// Only ship complete descriptions. Formula tokens depend on player stats,
+// talents and scaling, so fall back to the aura text or local metadata.
+func descriptions(root string) {
+	raw, err := os.ReadFile(root + "/assets/database/tooltips.json")
+	check(err)
+	var data struct {
+		Spells map[int32]struct {
+			Description []any `json:"d"`
+			Aura        []any `json:"a"`
+		}
+		Items map[int32]struct {
+			Effects [][]int32 `json:"e"`
+		}
+	}
+	check(json.Unmarshal(raw, &data))
+	spells := map[int32]string{}
+	items := map[int32][]string{}
+	for id, spell := range data.Spells {
+		for _, tokens := range [][]any{spell.Description, spell.Aura} {
+			var text strings.Builder
+			for _, token := range tokens {
+				s, ok := token.(string)
+				if !ok {
+					text.Reset()
+					break
+				}
+				text.WriteString(s)
+			}
+			if line := strings.TrimSpace(text.String()); line != "" {
+				spells[id] = line
+				break
+			}
+		}
+	}
+	for id, item := range data.Items {
+		for _, effect := range item.Effects {
+			if len(effect) < 2 {
+				continue
+			}
+			if line := spells[effect[1]]; line != "" && !slices.Contains(items[id], line) {
+				items[id] = append(items[id], line)
+			}
+		}
+	}
+	out, err := json.Marshal(map[string]any{"spells": spells, "items": items})
+	check(err)
+	check(os.WriteFile("internal/forever/descriptions_gen.json", out, 0644))
 }

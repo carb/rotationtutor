@@ -28,7 +28,7 @@ func TestTraceDetails(t *testing.T) {
 [2.00] [RotationTutor (#1)] Aura gained: {SpellID: 20007, Tag: 15}
 [2.00] [RotationTutor (#1)] Gained 20.000 energy from {SpellID: 27788} (95.500 --> 105.000) of 105 total.`, 3)
 	e := trace.Events
-	if len(e) != 5 || e[0].Result != "Dodge" || e[0].AttackPower != 1250 || e[1].Amount != 1010.5 || e[1].AttackPower != 0 || e[2].Amount != 1 || e[3].Name != "Holy Strength" || e[4].Amount != 9.5 || trace.Damage[0] != 1010.5 {
+	if len(e) != 5 || e[0].Result != "Dodge" || e[0].AttackPower != 1250 || e[1].Amount != 1010.5 || e[1].AttackPower != 0 || e[2].Amount != 1 || e[3].Entity.SpellID != 20007 || e[3].Name != "Holy Strength" || e[4].Amount != 9.5 || trace.Damage[0] != 1010.5 {
 		t.Fatal(trace)
 	}
 }

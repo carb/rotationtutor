@@ -31,7 +31,14 @@ func (*Catalog) CompareVersion(log versions.Log) *versions.Comparison {
 	return &comparison
 }
 
+//go:embed descriptions_gen.json
+var descriptionsData []byte
+
 type Catalog struct {
+	descriptions struct {
+		Spells map[int32]string
+		Items  map[int32][]string
+	}
 	buffs        map[int32]buffSetting
 	byBuff       map[int32]*pb.Consumable
 	itemArtwork  map[int32]string
@@ -63,6 +70,9 @@ func NewCatalog() (*Catalog, error) {
 		consumables:  make(map[int32]*pb.Consumable, len(data.Consumables)),
 	}
 
+	if err := json.Unmarshal(descriptionsData, &catalog.descriptions); err != nil {
+		return nil, fmt.Errorf("read tooltip descriptions: %w", err)
+	}
 	for _, spell := range data.SpellIcons {
 		catalog.spells[spell.Id] = spell
 	}
@@ -154,8 +164,13 @@ func (c *Catalog) Tooltip(kind string, id int32) (Tooltip, bool) {
 		}
 		icon := c.spells[id]
 		record := spelldata.Find(id)
-		if record == nil {
-			return Tooltip{Name: icon.GetName()}, icon != nil
+		note := c.descriptions.Spells[id]
+		if record == spelldata.Nil {
+			entry := Tooltip{Name: icon.GetName()}
+			if note != "" {
+				entry.Details = []string{note}
+			}
+			return entry, icon != nil || note != ""
 		}
 		entry := Tooltip{Name: record.Name}
 		if record.Rank != "" {
@@ -167,7 +182,10 @@ func (c *Catalog) Tooltip(kind string, id int32) (Tooltip, bool) {
 		if cooldown := max(record.Cooldown(), record.CategoryCooldown()); cooldown > 0 {
 			entry.Details = append(entry.Details, fmt.Sprintf("%g sec base cooldown", cooldown.Seconds()))
 		}
-		if note := abilityNotes[record.Name]; note != "" {
+		if note == "" {
+			note = abilityNotes[record.Name]
+		}
+		if note != "" {
 			entry.Details = append(entry.Details, note)
 		}
 		return entry, true
@@ -184,7 +202,9 @@ func (c *Catalog) Tooltip(kind string, id int32) (Tooltip, bool) {
 		} else {
 			entry.Details = append(entry.Details, itemEffects(consumable.ItemEffects)...)
 		}
-		if note := poisonNotes[id]; note != "" {
+		if lines := c.descriptions.Items[id]; len(lines) > 0 && id != 7676 {
+			entry.Details = append(entry.Details, lines...)
+		} else if note := poisonNotes[id]; note != "" {
 			entry.Details = append(entry.Details, note)
 		}
 		return entry, true
@@ -206,6 +226,7 @@ func (c *Catalog) Tooltip(kind string, id int32) (Tooltip, bool) {
 			}
 		}
 		details = append(details, itemEffects(item.ItemEffects)...)
+		details = append(details, c.descriptions.Items[id]...)
 		if item.SetName != "" {
 			details = append(details, item.SetName)
 		}
@@ -220,7 +241,7 @@ func itemEffects(effects []*pb.ItemEffect) []string {
 	for _, effect := range effects {
 		name := effect.BuffName
 		if name == "" {
-			if record := spelldata.Find(effect.BuffId); record != nil {
+			if record := spelldata.Find(effect.BuffId); record != spelldata.Nil {
 				name = record.Name
 			}
 		}

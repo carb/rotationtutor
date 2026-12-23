@@ -151,7 +151,7 @@ function timelineLane(track, changes, {duration, interval, peak, y}) {
     const resources = [];
     if (cast.maxPower) resources.push(`${cast.resource} ${cast.power ?? 0}/${cast.maxPower}`);
     if (cast.maxPoints) resources.push(`${cast.points ?? 0}/${cast.maxPoints} CP`);
-    node.dataset.resources = resources.join(" · ");
+    node.dataset.context = resources.join(" · ");
     node.setAttribute("aria-label", `${cast.name} · ${time(cast.at)}`);
     return node;
   };

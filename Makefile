@@ -11,3 +11,8 @@ run:
 
 build:
 	go build -tags=with_db -o bin/rotationtutor ./cmd/rotationtutor
+
+test run build: internal/forever/descriptions_gen.json
+
+internal/forever/descriptions_gen.json: scripts/snapshot.go .deps/forever/assets/database/tooltips.json
+	go run ./scripts/snapshot.go

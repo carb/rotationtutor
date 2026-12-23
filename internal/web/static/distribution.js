@@ -83,9 +83,12 @@ function eventComparison(sim, raid) {
       const row = body.insertRow();
       row.className = e.sim ? "sim-event" : "log-event";
       const amount = e.amount ?? (["CP","Energy"].includes(e.result) ? 0 : null);
-      for (const value of [e.at.toFixed(3), e.sim ? "WoWSims" : "Raid log", e.name, e.result,
+      const action = entity(e.name, e.entity);
+      action.dataset.castTime = time(e.at);
+      action.dataset.context = e.result;
+      for (const value of [e.at.toFixed(3), e.sim ? "WoWSims" : "Raid log", action, e.result,
         amount == null ? "—" : textNumber.format(amount), e.sim && e.ap ? textNumber.format(e.ap) : "—", !e.sim && e.ap ? textNumber.format(e.ap) : "—"]) {
-        row.insertCell().textContent = value;
+        row.insertCell().append(value);
       }
     }
     panel.replaceChildren(table);

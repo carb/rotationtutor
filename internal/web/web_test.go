@@ -216,6 +216,11 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 	}{
 		{"/api/profiles", "DPS impact", 200},
 		{"/api/tooltip/spell/1325758", "Death Mark", 200},
+		{"/api/tooltip/spell/1259812", "Energy cost reduced by 10%", 200},
+		{"/api/tooltip/spell/20572", "Orc racial", 200},
+		{"/api/tooltip/spell/17538", "Agility by 25", 200},
+		{"/api/tooltip/spell/20007", "Strength Increased by 100", 200},
+		{"/api/tooltip/item/250955", "180 against Beasts", 200},
 		{"/api/tooltip/item/8928", "Instant Poison VI", 200},
 		{"/api/tooltip/item/11815", "Hand of Justice", 200},
 		{"/api/artwork/spell/1325758", "/icons/ability_creature_cursed_02.jpg", 307},
