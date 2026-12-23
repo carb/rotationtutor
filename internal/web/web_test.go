@@ -14,6 +14,7 @@ import (
 
 	"rotationtutor/internal/coaches"
 	"rotationtutor/internal/combatlog"
+	"rotationtutor/internal/effects"
 	"rotationtutor/internal/forever"
 	"rotationtutor/internal/tutor"
 	"rotationtutor/internal/wcl"
@@ -49,7 +50,7 @@ func TestHTTPWorkflowWithFx(t *testing.T) {
 	var handler *Handler
 	app := fx.New(fx.NopLogger,
 		fx.Supply(fx.Annotate(engine, fx.As(new(tutor.Simulator)))),
-		fx.Provide(combatlog.NewReader, forever.NewCatalog, NewHandler, fx.Annotate(wcl.NewClient, fx.As(new(Importer))),
+		fx.Provide(combatlog.NewReader, fx.Annotate(forever.NewCatalog, fx.As(fx.Self()), fx.As(new(effects.Durations))), NewHandler, fx.Annotate(wcl.NewClient, fx.As(new(Importer))),
 			fx.Annotate(tutor.NewService, fx.ParamTags("", "", `group:"tutors"`)),
 			fx.Annotate(coaches.DPS, fx.ResultTags(`group:"tutors"`)),
 			fx.Annotate(coaches.Rotation, fx.ResultTags(`group:"tutors"`)),
@@ -117,7 +118,7 @@ func TestHTTPWorkflowWithFx(t *testing.T) {
 	}
 
 	for _, aura := range report.Auras {
-		if aura.Name == "Battle Shout" && aura.Coverage == 1 {
+		if aura.Name == "Battle Shout" && aura.Prepull == -8 && aura.Seconds == 130 {
 			return
 		}
 	}
@@ -125,20 +126,20 @@ func TestHTTPWorkflowWithFx(t *testing.T) {
 }
 
 func TestRealForeverWorkflow(t *testing.T) {
-	engine, err := forever.NewEngine()
-	if err != nil {
-		t.Fatal(err)
-	}
-	reader := combatlog.NewReader()
-	service, err := tutor.NewService(reader, engine, []tutor.Analyzer{coaches.DPS(), coaches.Rotation()})
-	if err != nil {
-		t.Fatal(err)
-	}
 	catalog, err := forever.NewCatalog()
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(reader, service, catalog, wcl.NewClient())
+	engine, err := forever.NewEngine(catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := combatlog.NewReader(catalog)
+	service, err := tutor.NewService(reader, engine, []tutor.Analyzer{coaches.DPS(), coaches.Rotation()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(reader, service, catalog, wcl.NewClient(catalog))
 	report := submit(t, handler, fixture(t, "sparse.txt"), fixture(t, "rogue.json"), nil, "observed", "")
 	if report.Benchmark < 100 || report.Iterations != 100 {
 		t.Fatalf("unexpected benchmark %.2f with %d iterations", report.Benchmark, report.Iterations)
@@ -176,20 +177,20 @@ func TestRealForeverWorkflow(t *testing.T) {
 }
 
 func TestFullSettingsAndTooltip(t *testing.T) {
-	engine, err := forever.NewEngine()
-	if err != nil {
-		t.Fatal(err)
-	}
-	reader := combatlog.NewReader()
-	service, err := tutor.NewService(reader, engine, []tutor.Analyzer{coaches.DPS()})
-	if err != nil {
-		t.Fatal(err)
-	}
 	catalog, err := forever.NewCatalog()
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(reader, service, catalog, wcl.NewClient())
+	engine, err := forever.NewEngine(catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := combatlog.NewReader(catalog)
+	service, err := tutor.NewService(reader, engine, []tutor.Analyzer{coaches.DPS()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(reader, service, catalog, wcl.NewClient(catalog))
 	settings := []byte(`{
 		"player":{"class":"ClassRogue","race":"RaceOrc","talentsString":"005320012-320002-025210231321101151",
 			"rotation":{"type":"TypeSimple","simple":{"specRotationJson":"{\"useSliceAndDice\":false}"}},
@@ -290,7 +291,7 @@ func TestRejectForeignOrigin(t *testing.T) {
 
 func TestImportedTea(t *testing.T) {
 	sim := &fakeSimulator{}
-	service, err := tutor.NewService(combatlog.NewReader(), sim, []tutor.Analyzer{coaches.DPS()})
+	service, err := tutor.NewService(combatlog.NewReader(nil), sim, []tutor.Analyzer{coaches.DPS()})
 	if err != nil {
 		t.Fatal(err)
 	}

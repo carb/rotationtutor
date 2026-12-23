@@ -45,6 +45,9 @@ func (s Spell) Matches(id int32, name string) bool {
 }
 
 type Aura struct {
+	Prepull   float64 `json:"prepull,omitempty"`
+	Estimated bool    `json:"estimated,omitempty"`
+
 	ID       int32    `json:"id"`
 	Name     string   `json:"name"`
 	Side     string   `json:"side"`
@@ -90,7 +93,6 @@ type Model struct {
 }
 
 type Input struct {
-	PotionEvents []combatlog.Event
 	FromReport   bool
 	RaidHints    []int32
 	DamageSpells map[int32]bool
@@ -267,9 +269,9 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 		return Report{}, err
 	}
 	input := Input{
-		PotionEvents: pull.PotionEvents, FromReport: pull.FromReport, RaidHints: pull.RaidHints, DamageSpells: map[int32]bool{}, PoisonHands: poisonHands(pull, target.GUID),
+		FromReport: pull.FromReport, RaidHints: pull.RaidHints, DamageSpells: map[int32]bool{}, PoisonHands: poisonHands(pull, target.GUID),
 		Export: export, Settings: settings, Options: options,
-		Duration: pull.Seconds, Target: target, Auras: collectAuras(pull, target.GUID),
+		Duration: pull.Seconds, Target: target, Auras: collectAuras(pull, target.GUID, options.BuffMode == "raid"),
 		Actual: map[string]Observed{}, Casts: map[int32][]float64{},
 	}
 	actualNames := map[int32]string{0: "Melee"}

@@ -20,7 +20,27 @@ The two Demon Slaying removals independently test the same 180 AP effect. Normal
 
 Outside Major Frenzy and Holy Strength, normal Garrote and full-stack Deadly Poison IV on Chillhowl were 272–273 and 232–233. The updated sim gives 271.12 and 231.14. On fights 15 and 36, with Wild God’s Favor swapped out, the log shows 256–257 and 214–215. Removing the two Beast contributions predicts 255.48 and 213.52. Fight 9 resembles Chillhowl, but damage alone cannot establish potion use. The small residual is unresolved. A separate Elixir of Minor Force test left both simulated ticks unchanged.
 
-Removal timing assumes natural expiry. The importer skips death-associated estimates, conflicting Major Frenzy cooldowns, missing or truncated surrounding pages, and other players’ events. For a removal after the fight it also requires a logged Major Frenzy use. A manual cancellation or unrecorded reapplication remains possible. Only these two slaying potions have this reconstruction.
+## Generalized duration check
+
+I reimported fights 2, 9, 15, 36, 67 and 71 through the local API with the same gear and seeds as the slaying-potion run. All 5,000 Chillhowl DPS values and all 100 values on each comparison fight matched their saved counterparts exactly. The standard deviation on Chillhowl was 54.04. I also verified the 5,000-run result in the browser.
+
+| Chillhowl aura | Estimated start (s) | Effect on the comparison |
+|---|---:|---|
+| Trueshot Aura | −912.405 | Replaces an existing roster estimate with a timing estimate. WoWSims applies ranged AP. |
+| Potion of Beast Slaying | −135.685 | Same item and timing as the prior correction |
+| Rumsey Rum Black Label | −130.150 | Already present in the pull snapshot |
+| Power Word: Shield | −18.610 | No added melee AP. Absorption can end the shield early. |
+| Evasion | −6.690 | No added melee AP |
+
+These five starts are inferred from removals. A cancellation, range change, dispel, missing reapplication or modified duration can shift the real start. Several effects including Camp Benefits, Elixir of the Phalanx, Fire Power and Elixir of Minor Force disappeared together at the Rogue’s death about 1,357 seconds after pull. That timing cannot establish when they began. The engine makes no AP adjustment for them. The remaining 1–2 damage per tick is an AP equivalent, not a measurement of a missing stat.
+
+### Coverage and limits
+
+At the pinned revision the duration resolver recognizes 2,586 finite-duration spells, including non-buffs. The reverse index resolves 231 finite-duration spell IDs to consumables. The manifest maps 77 buff IDs to 43 simulation settings. These are lookup counts. They do not imply every aura can be replayed. The application still accepts Rogue builds.
+
+The importer considers positive durations in report metadata and paginates surrounding buff and death events by recipient. It discards incomplete histories. Gains and refreshes take precedence over backward estimates. The tracker separates casters, rejects death-associated estimates and unions overlapping spans with recorded uptime. File imports use the same tracker with up to 4,096 recent pre-pull records and no later encounter search.
+
+Supported potions and conjured items run as real pre-pull actions. Single-window stat consumables and plain external buffs can be canceled at the first rotation decision on or after their expiration. Both the benchmark and replay carry those actions. Multi-window effects, proc drivers and ambiguous item ranks cannot in general be forced to match the log. The shared Well Fed aura still uses the explicit 40 AP food estimate in raid mode.
 
 ## Original sampling before potion reconstruction
 

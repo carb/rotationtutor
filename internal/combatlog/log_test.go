@@ -27,7 +27,7 @@ func TestUnterminatedEncounter(t *testing.T) {
 		`12/22/2026 8:10:16.000-5  SWING_MISSED,Player-1-a,"Rogue",0x511,0x0,Creature-1-a,"Boss",0xa48,0x0,PARRY,nil`,
 		`12/22/2026 8:12:04.000-5  SWING_MISSED,Player-1-a,"Rogue",0x511,0x0,Creature-1-a,"Trash",0xa48,0x0,PARRY,nil`,
 	}, "\n")
-	log := NewReader()
+	log := NewReader(nil)
 	pulls, err := log.List(context.Background(), strings.NewReader(input))
 	if err != nil || len(pulls) != 1 || pulls[0].Seconds != 16 || !pulls[0].InferredEnd {
 		t.Fatalf("inferred encounter %#v, %v", pulls, err)

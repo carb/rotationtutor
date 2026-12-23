@@ -8,15 +8,19 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 type transport func(*http.Request) (*http.Response, error)
 
 func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
+type fixedDuration time.Duration
+
+func (d fixedDuration) Duration(int32) time.Duration { return time.Duration(d) }
 func TestImport(t *testing.T) {
 	calls := 0
-	c := NewClient()
+	c := NewClient(fixedDuration(5 * time.Minute))
 	c.credentials = func() (credentials, error) { return credentials{"id", "secret"}, nil }
 	c.http.Transport = transport(func(req *http.Request) (*http.Response, error) {
 		calls++
@@ -60,7 +64,7 @@ func TestImport(t *testing.T) {
 				}
 				body = `{"events":{"data":[{"timestamp":7200,"sourceID":11,"targetID":6,"type":"applydebuff","abilityGameID":11597},{"timestamp":8000,"sourceID":10,"targetID":6,"type":"damage","abilityGameID":11275,"tick":true,"amount":240},{"timestamp":8500,"sourceID":10,"targetID":10,"type":"cast","abilityGameID":1259812}],"nextPageTimestamp":null}}`
 			case 5:
-				body = `{"events":{"data":[{"timestamp":168000,"type":"removebuff","sourceID":11,"targetID":11,"abilityGameID":1252559},{"timestamp":169315,"type":"removebuff","sourceID":10,"targetID":10,"abilityGameID":1252559}]}}`
+				body = `{"deaths":{"data":[]},"events":{"data":[{"timestamp":168000,"type":"removebuff","sourceID":11,"targetID":11,"abilityGameID":1252559},{"timestamp":169315,"type":"removebuff","sourceID":10,"targetID":10,"abilityGameID":1252559}]}}`
 			default:
 				t.Fatal("unexpected request")
 			}
@@ -78,8 +82,8 @@ func TestImport(t *testing.T) {
 	if data.Races[data.Player] != "Gnome" || data.Encounter.Targets[0].NPCID != 259867 || len(data.RaidHints) != 1 || data.RaidHints[0] != 10442 {
 		t.Fatal("wrong race, target or raid candidates", data)
 	}
-	if events := data.PotionEvents[data.Player]; len(data.PotionEvents) != 1 || len(events) != 1 || events[0].At.Milliseconds() != 164315 {
-		t.Fatal(data.PotionEvents)
+	if events := data.Prepull[data.Player]; len(data.Prepull) != 1 || len(events) != 1 || events[0].End.Milliseconds() != 164315 {
+		t.Fatal(data.Prepull)
 	}
 	if len(data.Events) != 4 || data.Events[0].Energy != 75 || data.Events[0].Points != 5 || data.Events[0].Name != "Rupture" || data.Events[1].Aura != "DEBUFF" || data.Events[2].Amount != 240 || data.Events[2].At.Seconds() != 3 {
 		t.Fatal(data.Events)

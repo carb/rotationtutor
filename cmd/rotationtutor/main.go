@@ -6,6 +6,7 @@ import (
 
 	"rotationtutor/internal/coaches"
 	"rotationtutor/internal/combatlog"
+	"rotationtutor/internal/effects"
 	"rotationtutor/internal/forever"
 	"rotationtutor/internal/tutor"
 	"rotationtutor/internal/wcl"
@@ -27,7 +28,7 @@ func main() {
 			fx.Annotate(coaches.Rotation, fx.ResultTags(`group:"tutors"`)),
 			fx.Annotate(coaches.Cooldowns, fx.ResultTags(`group:"tutors"`)),
 			fx.Annotate(coaches.Execution, fx.ResultTags(`group:"tutors"`)),
-			forever.NewCatalog,
+			fx.Annotate(forever.NewCatalog, fx.As(fx.Self()), fx.As(new(effects.Durations))),
 			fx.Annotate(wcl.NewClient, fx.As(new(web.Importer))),
 			web.NewHandler,
 		),

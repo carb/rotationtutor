@@ -571,6 +571,8 @@ function render(result) {
     {label: "Aura", value: (a) => a.name, display: (a) => a.entity && !a.entity.spellId && !a.entity.itemId ? a.name : entity(a.name, a.entity ?? {spellId: a.id})},
     {label: "Scope", value: (a) => a.side},
     {label: "Uptime", number: true, value: (a) => a.coverage, display: (a) => a.coverage == null ? "—" : `${textNumber.format(a.coverage * 100)}%`},
+    {label: "Pre-pull", number: true, value: (a) => a.prepull,
+      display: (a) => a.prepull == null ? "—" : (a.estimated ? "≈ " : "") + a.prepull.toFixed(2) + "s"},
     {label: "Sim input", value: (a) => a.modeled},
   ], auras, 2, "auras-table");
 

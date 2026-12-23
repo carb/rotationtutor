@@ -11,8 +11,17 @@ import (
 	pb "github.com/wowsims/forever/sim/core/proto"
 )
 
+func testCatalog(t *testing.T) *Catalog {
+	t.Helper()
+	c, err := NewCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
 func TestRaidEvidence(t *testing.T) {
-	if _, err := NewEngine(); err != nil {
+	catalog := testCatalog(t)
+	if _, err := NewEngine(catalog); err != nil {
 		t.Fatal(err)
 	}
 	input := tutor.Input{
@@ -31,7 +40,7 @@ func TestRaidEvidence(t *testing.T) {
 		c := &pb.ConsumesSpec{ExtraIds: []int32{12217}}
 		p := &pb.Player{Consumables: c}
 		r := &pb.RaidSimRequest{Raid: &pb.Raid{Parties: []*pb.Party{{Players: []*pb.Player{p}}}}}
-		configureObserved(r, input, &tutor.Model{})
+		catalog.configureObserved(r, input, &tutor.Model{})
 		raid := r.Raid.Buffs
 		if !raid.WindfuryTotem || !r.Raid.Debuffs.GiftOfArthas || !r.Raid.Debuffs.SunderArmor || raid.BattleShout != 0 || !slices.Equal(c.ExtraIds, []int32{12217}) || c.MhWeaponImbueId != 8985 || c.OhWeaponImbueId != 8928 {
 			t.Fatal(mode, r)
@@ -132,7 +141,7 @@ func chillhowlInput() tutor.Input {
 }
 
 func TestChillhowlEffects(t *testing.T) {
-	engine, err := NewEngine()
+	engine, err := NewEngine(testCatalog(t))
 	if err != nil {
 		t.Fatal(err)
 	}

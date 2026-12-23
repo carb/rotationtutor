@@ -34,15 +34,16 @@ var presetAPL []byte
 var register sync.Once
 
 type Engine struct {
-	slot chan struct{}
+	catalog *Catalog
+	slot    chan struct{}
 }
 
-func NewEngine() (*Engine, error) {
+func NewEngine(catalog *Catalog) (*Engine, error) {
 	if !core.WITH_DB {
 		return nil, errors.New("the WoWSims item database is missing. Build with make build or -tags=with_db")
 	}
 	register.Do(sim.RegisterAll)
-	return &Engine{slot: make(chan struct{}, 1)}, nil
+	return &Engine{catalog: catalog, slot: make(chan struct{}, 1)}, nil
 }
 
 func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Model, err error) {
@@ -68,7 +69,7 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 			return model, errors.New("the WoWSims buffs option needs a full WoWSims JSON export")
 		}
 	} else {
-		configureObserved(request, input, &model)
+		e.catalog.configureObserved(request, input, &model)
 	}
 	request.SimOptions.SaveAllValues = true
 	model.Baseline, err = run(ctx, request, false)

@@ -25,6 +25,8 @@ type Tooltip struct {
 var iconCatalogData []byte
 
 type Catalog struct {
+	buffs        map[int32]buffSetting
+	byBuff       map[int32]*pb.Consumable
 	itemArtwork  map[int32]string
 	spellArtwork map[int32]string
 	hostedIcons  []string
@@ -66,6 +68,8 @@ func NewCatalog() (*Catalog, error) {
 	for _, item := range data.Consumables {
 		catalog.consumables[item.Id] = item
 	}
+	catalog.buffs = indexBuffs()
+	catalog.byBuff = indexConsumables(data.Consumables)
 	return catalog, nil
 }
 

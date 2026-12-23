@@ -16,9 +16,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"rotationtutor/internal/effects"
 )
 
 type Client struct {
+	durations   effects.Durations
 	http        *http.Client
 	credentials func() (credentials, error)
 }
@@ -28,8 +31,8 @@ type credentials struct {
 	Secret string `json:"client_secret"`
 }
 
-func NewClient() *Client {
-	return &Client{http: &http.Client{Timeout: 40 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, credentials: loadCredentials}
+func NewClient(d effects.Durations) *Client {
+	return &Client{durations: d, http: &http.Client{Timeout: 40 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, credentials: loadCredentials}
 }
 
 func loadCredentials() (credentials, error) {
@@ -211,9 +214,7 @@ func (c *Client) Import(ctx context.Context, raw string) (*Import, error) {
 		}
 		next := response.Events.NextPageTimestamp
 		if next == nil || *next > fight.EndTime {
-			if builder.spells[1252559] != "" || builder.spells[11406] != "" {
-				builder.loadPotionEvents(ctx, c, token, link.code)
-			}
+			c.loadBuffs(ctx, token, link.code, builder)
 			return builder.finish()
 		}
 		if *next <= start {

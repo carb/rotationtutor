@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"rotationtutor/internal/effects"
 )
 
 type Unit struct {
@@ -55,9 +57,9 @@ type Event struct {
 }
 
 type Pull struct {
-	PotionEvents []Event
-	FromReport   bool
-	RaidHints    []int32
+	Prepull    []effects.Window
+	FromReport bool
+	RaidHints  []int32
 	Encounter
 	Events   []Event
 	Dropped  int
@@ -65,9 +67,9 @@ type Pull struct {
 	Player   Unit
 }
 
-type Reader struct{}
+type Reader struct{ durations effects.Durations }
 
-func NewReader() *Reader { return &Reader{} }
+func NewReader(d effects.Durations) *Reader { return &Reader{durations: d} }
 
 func (*Reader) List(ctx context.Context, input io.Reader) ([]Encounter, error) {
 	var encounters []Encounter
@@ -83,7 +85,7 @@ func (*Reader) List(ctx context.Context, input io.Reader) ([]Encounter, error) {
 	return encounters, err
 }
 
-func (*Reader) Read(ctx context.Context, input io.Reader, index int, player string) (Pull, error) {
+func (r *Reader) Read(ctx context.Context, input io.Reader, index int, player string) (Pull, error) {
 	var pull Pull
 	err := scan(ctx, input, index, player, func(p Pull) bool {
 		pull = p
@@ -99,6 +101,9 @@ func (*Reader) Read(ctx context.Context, input io.Reader, index int, player stri
 	case pull.Seconds < 1 || pull.Seconds > 3600:
 		return Pull{}, errors.New("the encounter must be between 1 second and 1 hour")
 	default:
+		if r.durations != nil {
+			reconstructBuffs(&pull, r.durations)
+		}
 		return pull, nil
 	}
 }
@@ -203,7 +208,7 @@ func scan(ctx context.Context, input io.Reader, chosen int, player string, recei
 			if index == chosen {
 				for _, entry := range prepull {
 					at := relative(start, entry.at)
-					if at <= 0 && at >= -60*time.Minute {
+					if at <= 0 {
 						e, _, valid := parseEvent(entry.row, at, modern)
 						if valid {
 							pull.Events = append(pull.Events, e)
@@ -240,7 +245,7 @@ func scan(ctx context.Context, input io.Reader, chosen int, player string, recei
 			if len(row) < 9 {
 				continue
 			}
-			if chosen > index && row[5] == player && strings.HasPrefix(event, "SPELL_AURA_") {
+			if chosen > index && row[5] == player && (strings.HasPrefix(event, "SPELL_AURA_") || event == "UNIT_DIED") {
 				if len(prepull) >= 4096 {
 					prepull = append([]record(nil), prepull[2048:]...)
 				}

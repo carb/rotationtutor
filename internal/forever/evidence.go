@@ -1,15 +1,17 @@
 package forever
 
 import (
-	pb "github.com/wowsims/forever/sim/core/proto"
-	"rotationtutor/internal/tutor"
 	"slices"
+
+	"rotationtutor/internal/tutor"
+
+	pb "github.com/wowsims/forever/sim/core/proto"
 )
 
 // Keep report-wide evidence separate from timed auras. Only effects the
 // engine actually receives belong in the input audit.
-func configureObserved(req *pb.RaidSimRequest, input tutor.Input, model *tutor.Model) {
-	model.Buffs = setObservedBuffs(req, input.Auras)
+func (catalog *Catalog) configureObserved(req *pb.RaidSimRequest, input tutor.Input, model *tutor.Model) {
+	model.Buffs = catalog.setObservedBuffs(req, input.Auras)
 	p := req.Raid.Parties[0].Players[0]
 	c := p.Consumables
 	raid := req.Raid.Buffs
@@ -30,23 +32,23 @@ func configureObserved(req *pb.RaidSimRequest, input tutor.Input, model *tutor.M
 		c.ExtraIds = append(c.ExtraIds, 12217)
 		addItem(12217, "Damage")
 	}
-	if item, source := prepullPotion(req, input); item != 0 {
-		addItem(item, source)
-	}
+	catalog.scheduleConsumes(req, input, model, addItem)
 	if input.Options.BuffMode == "raid" {
 		for _, id := range input.RaidHints {
 			// Don't replace measured partial uptime with a permanent aura.
-			if slices.ContainsFunc(input.Auras, func(a tutor.Aura) bool { return a.Side == "Player buff" && buffKey(a.ID) == buffKey(id) }) {
+			if slices.ContainsFunc(input.Auras, func(a tutor.Aura) bool {
+				return a.Side == "Player buff" && catalog.buffs[a.ID].field == catalog.buffs[id].field
+			}) {
 				continue
 			}
-			if applyBuff(raid, p.Buffs, id) {
+			if catalog.buffs[id].apply(raid, req.Raid.Parties[0].Buffs, p.Buffs) {
 				add(id, "Inferred · roster + report")
 			}
 		}
 		// All ranks share the same Well Fed spell. Assume the level-60
 		// 40 AP food only in estimate mode, never override an explicit food.
 		for _, a := range input.Auras {
-			if a.Side == "Player buff" && a.ID == 1249519 && a.Coverage >= 0.9 && c.FoodId == 0 {
+			if a.Side == "Player buff" && a.ID == 1249519 && a.Coverage >= 0.9 && (a.Prepull == 0 || a.Coverage == 1) && c.FoodId == 0 {
 				c.FoodId = 13934
 				model.Buffs[tutor.AuraKey(a)] = "Estimated · 40 AP"
 			}

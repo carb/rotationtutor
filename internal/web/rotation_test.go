@@ -14,11 +14,15 @@ import (
 )
 
 func TestRotationRecovery(t *testing.T) {
-	engine, err := forever.NewEngine()
+	catalog, err := forever.NewCatalog()
 	if err != nil {
 		t.Fatal(err)
 	}
-	service, err := tutor.NewService(combatlog.NewReader(), engine, []tutor.Analyzer{coaches.DPS()})
+	engine, err := forever.NewEngine(catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := tutor.NewService(combatlog.NewReader(catalog), engine, []tutor.Analyzer{coaches.DPS()})
 	if err != nil {
 		t.Fatal(err)
 	}

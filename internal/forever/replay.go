@@ -7,9 +7,10 @@ import (
 	"math"
 	"slices"
 
+	"rotationtutor/internal/tutor"
+
 	pb "github.com/wowsims/forever/sim/core/proto"
 	"google.golang.org/protobuf/proto"
-	"rotationtutor/internal/tutor"
 )
 
 // Expire attempts so a blocked finisher cannot consume resources many seconds later.
@@ -145,8 +146,14 @@ func replay(ctx context.Context, req *pb.RaidSimRequest, input tutor.Input, benc
 			})
 		}
 	}
+	var expiries []*pb.APLListItem
+	for _, entry := range rotation.PriorityList {
+		if entry.Notes == expiryNote && entry.GetAction().GetSchedule().GetInnerAction().GetCancelAura() != nil {
+			expiries = append(expiries, entry)
+		}
+	}
 	simulate := func(plan []tutor.TimelineCast, trials int32, seed int64, trace bool) (tutor.Comparison, error) {
-		rotation.PriorityList = nil
+		rotation.PriorityList = slices.Clone(expiries)
 		for _, c := range plan {
 			rotation.PriorityList = append(rotation.PriorityList, scheduled(c))
 		}

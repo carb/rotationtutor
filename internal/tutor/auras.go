@@ -13,7 +13,7 @@ func AuraKey(a Aura) string { return fmt.Sprintf("%s:%d", a.Side, a.ID) }
 
 type Window struct{ Start, End float64 }
 
-func collectAuras(pull combatlog.Pull, target string) []Aura {
+func collectAuras(pull combatlog.Pull, target string, estimate bool) []Aura {
 	type key struct {
 		side   string
 		id     int32
@@ -84,6 +84,26 @@ func collectAuras(pull combatlog.Pull, target string) []Aura {
 		} else {
 			combined[k] = state
 		}
+	}
+	// Union pre-pull evidence with the in-fight stream, including snapshots
+	// and removal-only spans. A reconstructed window is never a logged cast.
+	for _, w := range pull.Prepull {
+		if w.Estimated && !estimate {
+			continue
+		}
+		a := Aura{ID: w.Spell, Name: w.Name, Side: "Player buff"}
+		key := AuraKey(a)
+		state := combined[key]
+		if state == nil {
+			state = &auraState{aura: a}
+			combined[key] = state
+		}
+		if state.aura.Prepull == 0 {
+			state.aura.Prepull = w.Start.Seconds()
+			state.aura.Estimated = w.Estimated
+			state.aura.Applied = state.aura.Applied || !w.Estimated
+		}
+		state.spans = append(state.spans, Window{0, min(pull.Seconds, w.End.Seconds())})
 	}
 	auras := make([]Aura, 0, len(combined))
 	for _, state := range combined {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"rotationtutor/internal/combatlog"
+	"rotationtutor/internal/effects"
 )
 
 type report struct {
@@ -31,10 +32,11 @@ type report struct {
 			Name   string
 		}
 	}
-	Events *struct {
-		Data              []event
-		NextPageTimestamp *float64
-	}
+	Events, Deaths *eventPage
+}
+type eventPage struct {
+	Data              []event
+	NextPageTimestamp *float64
 }
 type event struct {
 	AttackPower, ResourceActor, ResourceChange, ResourceChangeType, Waste int
@@ -65,15 +67,15 @@ type Item struct {
 	Enchant   int `json:"enchant,omitempty"`
 }
 type Import struct {
-	PotionEvents map[string][]combatlog.Event `json:"-"`
-	Races        map[string]string            `json:"races"`
-	RaidHints    []int32                      `json:"-"`
-	Talents      map[string]string            `json:"talents"`
-	Encounter    combatlog.Encounter          `json:"encounter"`
-	Player       string                       `json:"player"`
-	Gear         map[string][]Item            `json:"gear"`
-	Code         string                       `json:"code"`
-	Events       []combatlog.Event            `json:"-"`
+	Prepull   map[string][]effects.Window `json:"-"`
+	Races     map[string]string           `json:"races"`
+	RaidHints []int32                     `json:"-"`
+	Talents   map[string]string           `json:"talents"`
+	Encounter combatlog.Encounter         `json:"encounter"`
+	Player    string                      `json:"player"`
+	Gear      map[string][]Item           `json:"gear"`
+	Code      string                      `json:"code"`
+	Events    []combatlog.Event           `json:"-"`
 }
 
 type builder struct {
