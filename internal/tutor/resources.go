@@ -18,11 +18,21 @@ func (timeline *RotationTimeline) annotateResources(sources map[int32]ComboSourc
 	annotateCasts(timeline.Sim.Casts, timeline.Sim.Events, sources, false)
 	annotateCasts(timeline.Raid.Casts, timeline.Raid.Events, sources, true)
 	if replay := timeline.Replay; replay != nil {
-		annotateCasts(replay.Casts, replay.Events, sources, false)
-		for _, plan := range replay.Alternatives {
-			annotateCasts(plan.Track.Casts, plan.Track.Events, sources, false)
+		if replay.Mismatch {
+			replay.Events = replayGains(replay.Casts, replay.Events, sources)
+		}
+		for i := range replay.Alternatives {
+			track := &replay.Alternatives[i].Track
+			track.Events = replayGains(track.Casts, track.Events, sources)
 		}
 	}
+}
+
+// Only the raid and benchmark feed Hits & procs. Replay lanes need the
+// full trace for combo-point attribution, then only independent gains.
+func replayGains(casts []TimelineCast, events []TraceEvent, sources map[int32]ComboSource) []TraceEvent {
+	annotateCasts(casts, events, sources, false)
+	return slices.DeleteFunc(events, func(e TraceEvent) bool { return !e.Bonus })
 }
 
 // Gains can precede the WCL cast by a few milliseconds. Match the closest

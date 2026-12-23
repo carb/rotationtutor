@@ -51,3 +51,36 @@ func TestBuilderSnapshotAndFinisherSpend(t *testing.T) {
 		t.Fatal(casts, events)
 	}
 }
+
+func TestReplayGainsPreserveCastAttribution(t *testing.T) {
+	builder := Entity{SpellID: 16511}
+	track := func() TimelineTrack {
+		return TimelineTrack{
+			Casts: []TimelineCast{{At: 1, Name: "Hemorrhage", Entity: builder}},
+			Events: []TraceEvent{
+				{At: 1, Entity: builder, Result: "Hit", Amount: 300},
+				{At: 1, Entity: builder, Result: "CP", Amount: 1},
+				{At: 2, Entity: Entity{SpellID: 14156}, Result: "CP", Amount: 1},
+				{At: 3, Result: "Energy", Amount: 20},
+			},
+		}
+	}
+	base := track()
+	timeline := RotationTimeline{Sim: track(), Raid: track(), Replay: &Replay{Mismatch: true, Casts: base.Casts, Events: base.Events}}
+	sources := map[int32]ComboSource{14156: {Random: true}}
+	timeline.annotateResources(sources)
+	if len(timeline.Sim.Events) != 4 || len(timeline.Raid.Events) != 4 {
+		t.Fatal("lost hits or procs from the comparison")
+	}
+	check := func(casts []TimelineCast, events []TraceEvent) {
+		t.Helper()
+		if casts[0].Added != 1 || len(events) != 2 || events[0].Result != "CP" || events[1].Result != "Energy" || !events[0].Bonus || !events[1].Bonus {
+			t.Fatalf("unexpected replay: %+v %+v", casts, events)
+		}
+	}
+	check(timeline.Replay.Casts, timeline.Replay.Events)
+	planned := RotationTimeline{Replay: &Replay{Alternatives: []Alternative{{Track: track()}}}}
+	planned.annotateResources(sources)
+	plan := planned.Replay.Alternatives[0].Track
+	check(plan.Casts, plan.Events)
+}

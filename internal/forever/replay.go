@@ -163,14 +163,15 @@ func replay(ctx context.Context, req *pb.RaidSimRequest, input tutor.Input, benc
 	}
 	const trials = 160
 	base, err := simulate(casts, trials, 29741, true)
-	if err != nil || len(base.FirstIteration.Casts) == 0 {
+	if err != nil || len(base.Trace.Casts) == 0 {
 		return nil
 	}
-	result := &tutor.Replay{Spread: base.Spread, DPS: base.DPS, Iterations: trials, Casts: base.FirstIteration.Casts, Events: base.FirstIteration.Events, Schedule: casts}
+	result := &tutor.Replay{DPS: base.DPS, Iterations: trials}
 	// A recorded fight is one realization. Compare to the spread of
 	// individual replays, not the standard error of the simulated mean.
 	if input.FromReport && math.Abs(input.Raid.DPS-base.DPS) > 3*base.Spread {
 		result.Mismatch = true
+		result.Casts, result.Events = base.Trace.Casts, base.Trace.Events
 		return result
 	}
 	type candidate struct {
@@ -179,7 +180,7 @@ func replay(ctx context.Context, req *pb.RaidSimRequest, input tutor.Input, benc
 		change edit
 	}
 	var ranked []candidate
-	for _, change := range candidates(casts, benchmark.FirstIteration.Casts, input.ActiveUntil) {
+	for _, change := range candidates(casts, benchmark.Trace.Casts, input.ActiveUntil) {
 		if ctx.Err() != nil {
 			return nil
 		}
@@ -231,15 +232,18 @@ func replay(ctx context.Context, req *pb.RaidSimRequest, input tutor.Input, benc
 		}
 		gain := test.DPS - base.DPS
 		noise := math.Hypot(base.Spread, test.Spread) / math.Sqrt(trials)
-		if gain <= 2*noise || slices.Equal(test.FirstIteration.Casts, result.Casts) {
+		if gain <= 2*noise || slices.Equal(test.Trace.Casts, base.Trace.Casts) {
 			continue
 		}
-		duplicate := slices.ContainsFunc(result.Alternatives, func(a tutor.Alternative) bool { return slices.Equal(a.Track.Casts, test.FirstIteration.Casts) })
+		duplicate := slices.ContainsFunc(result.Alternatives, func(a tutor.Alternative) bool { return slices.Equal(a.Track.Casts, test.Trace.Casts) })
 		if !duplicate {
-			result.Alternatives = append(result.Alternatives, tutor.Alternative{Gain: gain, Track: test.FirstIteration, Schedule: choice.plan})
+			result.Alternatives = append(result.Alternatives, tutor.Alternative{Gain: gain, Track: test.Trace, Schedule: choice.plan})
 		}
 	}
 	slices.SortFunc(result.Alternatives, func(a, b tutor.Alternative) int { return cmp.Compare(b.Gain, a.Gain) })
 	result.Alternatives = result.Alternatives[:min(3, len(result.Alternatives))]
+	if len(result.Alternatives) > 0 {
+		result.Schedule, result.Casts = casts, base.Trace.Casts
+	}
 	return result
 }

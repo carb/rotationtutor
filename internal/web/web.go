@@ -65,9 +65,6 @@ func (h *Handler) Routes() http.Handler {
 	files, _ := fs.Sub(assets, "static")
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(files))
-	mux.HandleFunc("GET /api/profiles", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, h.tutor.Profiles())
-	})
 	mux.HandleFunc("GET /api/artwork/{kind}/{id}", func(w http.ResponseWriter, r *http.Request) {
 		kind, id, ok := readEntity(r)
 		if !ok {

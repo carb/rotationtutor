@@ -4,7 +4,7 @@ RotationTutor compares a WoW Forever Rogue raid pull with a local WoWSims simula
 
 ## Run locally
 
-Install Go 1.27.5, Git, Make, and `protoc`. The setup script fetches the pinned WoWSims revision and generates its Go protobuf types and local tooltip descriptions.
+Install Go 1.27.5, Git, Make, and `protoc`. The JavaScript tests in `make test` also require Node.js 20 or newer. The setup script fetches the pinned WoWSims revision and generates its Go protobuf types and local tooltip descriptions.
 
 ```sh
 make setup
@@ -12,7 +12,7 @@ make test
 make run
 ```
 
-Open [RotationTutor](http://127.0.0.1:8765/). Upload a plain or gzip-compressed combat log, select the encounter and character, and paste or load the addon's JSON. Select a review focus and click **Analyze pull**. Use [pull.txt](testdata/pull.txt) and [rogue.json](testdata/rogue.json) to analyze a synthetic 150-second Rogue pull. The fixture replays the preset with seed 12409, Battle Shout and Sunder Armor. It omits Blood Fury, delays Death Mark from 0:22 into Rupture’s 0:26 slot, and drops Garrote at 0:55.2. WoWSims resolved the resulting casts, damage and aura changes. The log includes energy snapshots at cast time. The smaller sparse.txt fixture exercises parser and survival edge cases.
+Open [RotationTutor](http://127.0.0.1:8765/). Upload a plain or gzip-compressed combat log, select the encounter and character, and paste or load the addon's JSON. Click **Analyze pull**, then select a focus in **Practice**. Use [pull.txt](testdata/pull.txt) and [rogue.json](testdata/rogue.json) to analyze a synthetic 150-second Rogue pull. The fixture replays the preset with seed 12409, Battle Shout and Sunder Armor. It omits Blood Fury, delays Death Mark from 0:22 into Rupture’s 0:26 slot, and drops Garrote at 0:55.2. WoWSims resolved the resulting casts, damage and aura changes. The log includes energy snapshots at cast time. The smaller sparse.txt fixture exercises parser and survival edge cases.
 
 To run a compiled copy, use `make build` and `./bin/rotationtutor`. Pass `-port 8766` to change the port. The app binds to loopback. It serves bundled icons locally and loads additional artwork from WoWSims or Wowhead. Hover or focus an icon for local details. Links open the corresponding Forever item or spell on Wowhead in a new tab. Combat logs, character exports, and simulation results stay on this computer.
 

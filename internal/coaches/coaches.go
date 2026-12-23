@@ -94,7 +94,7 @@ func reviewAbilities(r tutor.Review, category tutor.Category) []tutor.Finding {
 		if shortfall < 0.18 {
 			if rule.spell.Name == tutor.BloodFury.Name && len(action.Casts) > 0 && action.Casts[0] >= 20 {
 				findings = append(findings, tutor.Finding{
-					Category: category, Entity: action.Entity, Title: "Delayed Blood Fury", Focus: "Cooldown timing", IssueAt: action.Casts[:1],
+					Category: category, Entity: action.Entity, Title: "Delayed Blood Fury",
 					Metrics: []tutor.FindingMetric{
 						{Label: "First use", Value: action.Casts[0], Unit: "s"},
 						{Label: "Cooldown", Value: 120, Unit: "s"},
@@ -105,11 +105,8 @@ func reviewAbilities(r tutor.Review, category tutor.Category) []tutor.Finding {
 			continue
 		}
 		entry := tutor.Finding{
-			Category: category, Entity: action.Entity, Title: rule.spell.Name, Focus: "Cast frequency",
+			Category: category, Entity: action.Entity, Title: rule.spell.Name,
 			Metrics: metrics, Times: action.Casts,
-		}
-		if len(metrics) > 1 && metrics[1].Value / *metrics[1].Reference < float64(len(action.Casts))/action.SimCasts {
-			entry.Focus = "Aura uptime"
 		}
 		if without, ok := r.Without[rule.spell.Name]; ok && r.Baseline.DPS > without {
 			entry.DPS = shortfall * (r.Baseline.DPS - without)
@@ -122,7 +119,7 @@ func reviewAbilities(r tutor.Review, category tutor.Category) []tutor.Finding {
 				continue
 			}
 			findings = append(findings, tutor.Finding{
-				Category: category, Entity: action.Entity, Title: action.Name, Focus: "Item activation",
+				Category: category, Entity: action.Entity, Title: action.Name,
 				Metrics: []tutor.FindingMetric{{
 					Label: "Activations", Value: float64(len(action.Casts)), Reference: &action.SimCasts, ReferenceLabel: "sim",
 				}},
@@ -168,7 +165,7 @@ func deathMarkTiming(r tutor.Review) *tutor.Finding {
 	}
 	total := float64(windows)
 	return &tutor.Finding{
-		Category: tutor.Rotation, Entity: tutor.Entity{SpellID: mark.ID}, Title: "Death Mark without bleed ticks", Focus: "Bleed overlap", IssueAt: empty,
+		Category: tutor.Rotation, Entity: tutor.Entity{SpellID: mark.ID}, Title: "Death Mark without bleed ticks",
 		Metrics: []tutor.FindingMetric{{Label: "Windows without ticks", Value: float64(len(empty)), Reference: &total}},
 		Times:   empty,
 	}
@@ -213,14 +210,14 @@ func reviewExecution(r tutor.Review) []tutor.Finding {
 	}
 	if death >= 0 && r.Pull.Seconds-death >= 3 {
 		findings = append(findings, tutor.Finding{
-			Category: tutor.Execution, Title: "Death", Focus: "Survival", IssueAt: []float64{death},
+			Category: tutor.Execution, Title: "Death",
 			Metrics: []tutor.FindingMetric{{Label: "Time remaining", Value: r.Pull.Seconds - death, Unit: "s"}},
 			Times:   []float64{death},
 		})
 	}
 	if longest >= 5 && swings >= 3 {
 		findings = append(findings, tutor.Finding{
-			Category: tutor.Execution, Title: "Melee downtime", Focus: "Melee uptime", IssueAt: []float64{gapStart},
+			Category: tutor.Execution, Title: "Melee downtime",
 			Metrics: []tutor.FindingMetric{{Label: "Longest swing gap", Value: longest, Unit: "s"}},
 			Times:   []float64{gapStart, gapStart + longest},
 		})
@@ -228,14 +225,14 @@ func reviewExecution(r tutor.Review) []tutor.Finding {
 	if parries >= 2 {
 		total := float64(swings)
 		findings = append(findings, tutor.Finding{
-			Category: tutor.Execution, Title: "Parried swings", Focus: "Positioning", IssueAt: parryTimes,
+			Category: tutor.Execution, Title: "Parried swings", Times: parryTimes,
 			Metrics: []tutor.FindingMetric{{Label: "Parried / total", Value: float64(parries), Reference: &total}},
 		})
 	}
 	if capped >= 3 && float64(capped)/float64(samples) >= 0.1 {
 		total := float64(samples)
 		findings = append(findings, tutor.Finding{
-			Category: tutor.Execution, Title: "Energy cap", Focus: "Energy spend", IssueAt: capTimes,
+			Category: tutor.Execution, Title: "Energy cap", Times: capTimes,
 			Metrics: []tutor.FindingMetric{{Label: "Capped / samples", Value: float64(capped), Reference: &total}},
 		})
 	}

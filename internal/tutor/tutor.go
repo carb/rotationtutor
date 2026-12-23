@@ -14,7 +14,6 @@ import (
 )
 
 type Options struct {
-	Profile    string `json:"profile"`
 	Encounter  int    `json:"encounter"`
 	Player     string `json:"player"`
 	Target     string `json:"target"`
@@ -70,13 +69,13 @@ type Sample struct {
 }
 
 type Comparison struct {
-	Values         []float64
-	Procs          map[int32]bool
-	FirstIteration TimelineTrack
-	DPS            float64
-	Spread         float64
-	Iterations     int
-	Actions        []Sample
+	Values     []float64
+	Procs      map[int32]bool
+	Trace      TimelineTrack
+	DPS        float64
+	Spread     float64
+	Iterations int
+	Actions    []Sample
 }
 
 type SimInput struct {
@@ -134,36 +133,34 @@ type Simulator interface {
 type Service struct {
 	log       *combatlog.Reader
 	sim       Simulator
-	analyzers map[string]Analyzer
-	profiles  []Profile
+	analyzers []Analyzer
 }
 
 func NewService(log *combatlog.Reader, sim Simulator, analyzers []Analyzer) (*Service, error) {
-	service := &Service{log: log, sim: sim, analyzers: make(map[string]Analyzer)}
+	seen := make(map[string]bool)
 	for _, analyzer := range analyzers {
 		profile := analyzer.Profile()
-		if profile.ID == "" || profile.Label == "" || service.analyzers[profile.ID] != nil {
+		if profile.ID == "" || profile.Label == "" || seen[profile.ID] {
 			return nil, fmt.Errorf("invalid or duplicate tutor profile %q", profile.ID)
 		}
-		service.analyzers[profile.ID] = analyzer
-		service.profiles = append(service.profiles, profile)
+		seen[profile.ID] = true
 	}
-	if service.analyzers[DefaultProfile] == nil {
+	if !seen[DefaultProfile] {
 		return nil, fmt.Errorf("missing default tutor profile %q", DefaultProfile)
 	}
-	slices.SortFunc(service.profiles, func(a, b Profile) int {
-		if a.ID == DefaultProfile {
-			return -1
-		}
-		if b.ID == DefaultProfile {
+	ordered := slices.Clone(analyzers)
+	slices.SortFunc(ordered, func(a, b Analyzer) int {
+		x, y := a.Profile(), b.Profile()
+		if (x.ID == DefaultProfile) != (y.ID == DefaultProfile) {
+			if x.ID == DefaultProfile {
+				return -1
+			}
 			return 1
 		}
-		return cmp.Compare(a.Label, b.Label)
+		return cmp.Or(cmp.Compare(x.Label, y.Label), cmp.Compare(x.ID, y.ID))
 	})
-	return service, nil
+	return &Service{log: log, sim: sim, analyzers: ordered}, nil
 }
-
-func (s *Service) Profiles() []Profile { return slices.Clone(s.profiles) }
 
 type Observed struct {
 	Casts  []float64
@@ -192,8 +189,6 @@ type Analyzer interface {
 }
 
 type Finding struct {
-	Focus    string          `json:"focus,omitempty"`
-	IssueAt  []float64       `json:"issueAt,omitempty"`
 	Category Category        `json:"category"`
 	Entity   Entity          `json:"entity,omitempty"`
 	Title    string          `json:"title"`
@@ -254,7 +249,6 @@ type Report struct {
 	Timeline      RotationTimeline    `json:"timeline"`
 	Practice      []PracticeView      `json:"practice"`
 	Equipment     []Equipment         `json:"equipment"`
-	Profile       Profile             `json:"profile"`
 	Encounter     combatlog.Encounter `json:"encounter"`
 	Player        combatlog.Unit      `json:"player"`
 	Target        combatlog.Unit      `json:"target"`
@@ -263,7 +257,6 @@ type Report struct {
 	Benchmark     float64             `json:"benchmark"`
 	Spread        float64             `json:"spread"`
 	Iterations    int                 `json:"iterations"`
-	Findings      []Finding           `json:"findings"`
 	Actions       []Action            `json:"actions"`
 	Auras         []Aura              `json:"auras"`
 }
@@ -277,14 +270,6 @@ func (s *Service) Analyze(ctx context.Context, log io.Reader, export, settings [
 }
 
 func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, settings []byte, options Options) (Report, error) {
-	profile := options.Profile
-	if profile == "" {
-		profile = DefaultProfile
-	}
-	analyzer := s.analyzers[profile]
-	if analyzer == nil {
-		return Report{}, fmt.Errorf("unknown tutor profile %q", profile)
-	}
 	target, bossDamage, allDamage, err := selectTarget(pull, options.Target)
 	if err != nil {
 		return Report{}, err
@@ -344,7 +329,7 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 	}
 	report := Report{
 		TooltipPlayer: model.TooltipPlayer,
-		Encounter:     pull.Encounter, Player: pull.Player, Target: target, Profile: analyzer.Profile(),
+		Encounter:     pull.Encounter, Player: pull.Player, Target: target,
 		ActualDPS: bossDamage / pull.Seconds, AllTargetDPS: allDamage / pull.Seconds,
 		Benchmark: model.Baseline.DPS, Spread: model.Baseline.Spread, Iterations: model.Baseline.Iterations,
 		Auras: input.Auras, Equipment: model.Equipment, Inputs: model.Inputs,
@@ -354,7 +339,7 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 			report.AtOrAbove++
 		}
 	}
-	report.Timeline = RotationTimeline{Values: model.Baseline.Values, Interval: TimelineInterval, Sim: model.Baseline.FirstIteration,
+	report.Timeline = RotationTimeline{Values: model.Baseline.Values, Interval: TimelineInterval, Sim: model.Baseline.Trace,
 		Raid: input.Raid, Replay: model.Replay}
 	report.Timeline.annotateResources(model.ComboSources)
 	for i := range report.Auras {
@@ -366,12 +351,8 @@ func (s *Service) AnalyzePull(ctx context.Context, pull combatlog.Pull, export, 
 	}
 	report.Actions = buildActions(input, model.Baseline, actualNames)
 	review := Review{Pull: pull, Target: target, Actions: report.Actions, Auras: report.Auras, Baseline: model.Baseline, Without: model.Without}
-	for _, option := range s.profiles {
-		findings := s.analyzers[option.ID].Analyze(review)
-		report.Practice = append(report.Practice, PracticeView{Profile: option, Findings: findings})
-		if option.ID == profile {
-			report.Findings = findings
-		}
+	for _, analyzer := range s.analyzers {
+		report.Practice = append(report.Practice, PracticeView{Profile: analyzer.Profile(), Findings: analyzer.Analyze(review)})
 	}
 	return report, nil
 }

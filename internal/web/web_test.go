@@ -82,36 +82,35 @@ func TestHTTPWorkflowWithFx(t *testing.T) {
 		t.Fatalf("unexpected encounters %d %#v", response.Code, pulls)
 	}
 
-	report := submit(t, handler, log, fixture(t, "rogue.json"), nil, "observed", "")
+	report := submit(t, handler, log, fixture(t, "rogue.json"), nil, "observed")
 	if report.ActualDPS != 1240.0/150 || report.AllTargetDPS != 1440.0/150 || report.Target.Name != "Training Boss" {
 		t.Fatalf("unexpected log metrics %#v", report)
 	}
 	if engine.input.Duration != 150 || len(engine.input.Actual["Death Mark"].Casts) != 1 {
 		t.Fatalf("unexpected sim input %#v", engine.input)
 	}
-	if len(report.Findings) < 4 || report.Findings[0].Title != "Death Mark" || report.Findings[0].DPS != 160 {
-		t.Fatalf("unexpected ranking %#v", report.Findings)
+	if engine.calls != 1 || len(report.Practice) != 4 || report.Practice[0].Profile.ID != tutor.DefaultProfile {
+		t.Fatalf("expected all four profiles from one simulation, got %d profiles and %d simulations", len(report.Practice), engine.calls)
 	}
-	metrics := report.Findings[0].Metrics
+	if len(report.Practice[0].Findings) < 4 || report.Practice[0].Findings[0].Title != "Death Mark" || report.Practice[0].Findings[0].DPS != 160 {
+		t.Fatalf("unexpected ranking %#v", report.Practice[0].Findings)
+	}
+	metrics := report.Practice[0].Findings[0].Metrics
 	if len(metrics) != 2 || metrics[0].Label != "Casts" || metrics[0].Value != 1 ||
 		metrics[0].Reference == nil || *metrics[0].Reference != 5 || metrics[1].Unit != "%" {
 		t.Fatalf("unexpected Death Mark measurements %#v", metrics)
 	}
 
-	if engine.calls != 1 || len(report.Practice) != 4 || report.Practice[0].Profile.ID != tutor.DefaultProfile {
-		t.Fatalf("expected all four profiles from one simulation, got %d profiles and %d simulations", len(report.Practice), engine.calls)
-	}
+	var execution []tutor.Finding
 	for _, view := range report.Practice {
-		if view.Profile.ID == "execution" && (len(view.Findings) == 0 || view.Findings[0].Title != "Death") {
-			t.Fatalf("execution profile missing death finding %#v", view)
+		if view.Profile.ID == "execution" {
+			execution = view.Findings
 		}
 	}
-
-	execution := submit(t, handler, log, fixture(t, "rogue.json"), nil, "observed", "execution")
-	if execution.Profile.ID != "execution" || len(execution.Findings) < 2 || execution.Findings[0].Title != "Death" {
-		t.Fatalf("unexpected execution review %#v", execution.Findings)
+	if len(execution) < 2 || execution[0].Title != "Death" {
+		t.Fatalf("unexpected execution review %#v", execution)
 	}
-	for _, finding := range execution.Findings {
+	for _, finding := range execution {
 		if finding.Category != tutor.Execution {
 			t.Fatalf("unexpected execution category %q", finding.Category)
 		}
@@ -140,7 +139,7 @@ func TestRealForeverWorkflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(reader, service, catalog, wcl.NewClient(catalog))
-	report := submit(t, handler, fixture(t, "sparse.txt"), fixture(t, "rogue.json"), nil, "observed", "")
+	report := submit(t, handler, fixture(t, "sparse.txt"), fixture(t, "rogue.json"), nil, "observed")
 	if report.Benchmark < 100 || report.Iterations != 100 {
 		t.Fatalf("unexpected benchmark %.2f with %d iterations", report.Benchmark, report.Iterations)
 	}
@@ -168,12 +167,12 @@ func TestRealForeverWorkflow(t *testing.T) {
 	if !deathMark {
 		t.Fatal("no Death Mark in real sim", report.Actions)
 	}
-	for _, finding := range report.Findings {
+	for _, finding := range report.Practice[0].Findings {
 		if finding.Title == "Death Mark" && finding.DPS > 0 {
 			return
 		}
 	}
-	t.Fatal("no Death Mark estimate", report.Findings)
+	t.Fatal("no Death Mark estimate", report.Practice[0].Findings)
 }
 
 func TestFullSettingsAndTooltip(t *testing.T) {
@@ -199,7 +198,7 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		"debuffs":{"sunderArmor":true},
 		"encounter":{"duration":60,"targets":[{"name":"Captured profile","level":63}]}
 	}`)
-	report := submit(t, handler, fixture(t, "sparse.txt"), fixture(t, "rogue.json"), settings, "export", "dps")
+	report := submit(t, handler, fixture(t, "sparse.txt"), fixture(t, "rogue.json"), settings, "export")
 	if report.Benchmark < 100 || len(report.Equipment) != 17 {
 		t.Fatalf("invalid full-settings report %.1f, equipment %d", report.Benchmark, len(report.Equipment))
 	}
@@ -221,7 +220,6 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 		path, text string
 		code       int
 	}{
-		{"/api/profiles", "DPS impact", 200},
 		{"/api/tooltip/spell/1325758", "Death Mark", 200},
 		{"/api/tooltip/spell/1259812", "Energy cost reduced by 10%", 200},
 		{"/api/tooltip/spell/20572", "Orc racial", 200},
@@ -253,12 +251,12 @@ func TestFullSettingsAndTooltip(t *testing.T) {
 	}
 }
 
-func submit(t *testing.T, handler *Handler, log, addon, settings []byte, mode, profile string) tutor.Report {
+func submit(t *testing.T, handler *Handler, log, addon, settings []byte, mode string) tutor.Report {
 	t.Helper()
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	options, _ := json.Marshal(tutor.Options{
-		Profile: profile, Encounter: 1, Player: "Player-1-00000001", Iterations: 100, Slice: "auto", BuffMode: mode, MainPoison: 8928, OffPoison: 20844,
+		Encounter: 1, Player: "Player-1-00000001", Iterations: 100, Slice: "auto", BuffMode: mode, MainPoison: 8928, OffPoison: 20844,
 	})
 	for _, field := range []struct {
 		name string

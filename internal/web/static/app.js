@@ -576,7 +576,7 @@ function render(result) {
   const empty = el("p", "No findings", "muted");
   const allPractice = result.practice;
   for (const view of allPractice) addOption(profile, view.profile.label, view.profile.id);
-  const preferred = preference("profile", result.profile.id);
+  const preferred = preference("profile", allPractice[0].profile.id);
   if (allPractice.some((view) => view.profile.id === preferred)) profile.value = preferred;
   function showPractice() {
     const selected = allPractice.find((view) => view.profile.id === profile.value);

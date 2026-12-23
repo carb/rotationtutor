@@ -26,7 +26,7 @@ func roguePlans(casts []tutor.TimelineCast, input tutor.Input, benchmark tutor.C
 		}
 	}
 	var garrote, rupture tutor.TimelineCast
-	for _, c := range benchmark.FirstIteration.Casts {
+	for _, c := range benchmark.Trace.Casts {
 		switch c.Name {
 		case tutor.BloodFury.Name:
 			if len(input.Actual[c.Name].Casts) == 0 && c.At < input.ActiveUntil {

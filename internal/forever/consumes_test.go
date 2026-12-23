@@ -97,8 +97,12 @@ func TestCatalogConsumes(t *testing.T) {
 			t.Error("partial consume treated as permanent", spell)
 		}
 		a.Coverage = 1
-		if !c.persistent(p, a) || !c.persistent(p, a) || !slices.Contains(p.Consumables.ExtraIds, item) {
-			t.Error("missing", spell, item)
+		if !c.persistent(p, a) || !slices.Contains(p.Consumables.ExtraIds, item) {
+			t.Fatal("missing", spell, item)
+		}
+		before := slices.Clone(p.Consumables.ExtraIds)
+		if !c.persistent(p, a) || !slices.Equal(before, p.Consumables.ExtraIds) {
+			t.Errorf("reapplying spell %d changed consumables or failed", spell)
 		}
 	}
 	if len(p.Consumables.ExtraIds) != 5 {

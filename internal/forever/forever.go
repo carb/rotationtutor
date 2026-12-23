@@ -90,17 +90,17 @@ func (e *Engine) Compare(ctx context.Context, input tutor.Input) (model tutor.Mo
 			if math.Abs(example.DPS-values[index]) > 0.001 {
 				return tutor.TimelineTrack{}, errors.New("WoWSims seed did not reproduce its sampled DPS")
 			}
-			track := example.FirstIteration
+			track := example.Trace
 			track.DPS = example.DPS
 			return track, nil
 		}
-		model.Baseline.FirstIteration, err = trace(representative)
+		model.Baseline.Trace, err = trace(representative)
 		if err != nil {
 			return model, err
 		}
 		model.Replay = replay(ctx, request, input, model.Baseline)
 		if display != representative {
-			model.Baseline.FirstIteration, err = trace(display)
+			model.Baseline.Trace, err = trace(display)
 			if err != nil {
 				return model, err
 			}
@@ -605,9 +605,9 @@ func run(ctx context.Context, request *pb.RaidSimRequest, capture bool) (tutor.C
 
 	}
 	if capture {
-		comparison.FirstIteration = parseTimeline(result.Logs, result.FirstIterationDuration)
+		comparison.Trace = parseTimeline(result.Logs, result.FirstIterationDuration)
 		// Completed casts include passive procs such as weapon poisons.
-		comparison.FirstIteration.Casts = slices.DeleteFunc(comparison.FirstIteration.Casts, func(c tutor.TimelineCast) bool { return !manual[c.Entity] })
+		comparison.Trace.Casts = slices.DeleteFunc(comparison.Trace.Casts, func(c tutor.TimelineCast) bool { return !manual[c.Entity] })
 	}
 	return comparison, nil
 }

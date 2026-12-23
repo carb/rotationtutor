@@ -5,6 +5,7 @@ setup:
 
 test:
 	go test -tags=with_db ./...
+	node --test scripts/*.test.mjs
 
 run:
 	go run -tags=with_db ./cmd/rotationtutor
