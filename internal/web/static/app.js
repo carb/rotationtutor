@@ -637,7 +637,7 @@ const tooltips = new Map();
 let activeEntity = null;
 
 function auraEntity(aura) {
-  const node = entity(aura.name, aura.entity ?? {spellId: aura.id});
+  const node = entity(aura.name, aura.entity ?? {spellId: aura.id}, false, baseProfile);
   if (aura.side !== "Sim") node.dataset.aura = aura.personal ? "personal" : "external";
   const context = [aura.side];
   if (aura.coverage != null) context.push(`${textNumber.format(aura.coverage * 100)}% · ${textNumber.format(aura.seconds)}s`);
@@ -654,9 +654,9 @@ function tooltipData(kind, id) {
   return tooltips.get(path);
 }
 
-function entity(name, ids, iconOnly = false) {
+function entity(name, ids, iconOnly = false, profile = reportProfile) {
   const kind = ids?.itemId ? "item" : "spell";
-  const id = ids?.itemId || ids?.spellId;
+  const id = ids?.itemId || profile.procParent(ids?.spellId);
   if (!Number.isSafeInteger(id) || id <= 0 || (kind === "spell" && id === 1)) return el("span", name);
   const trigger = el("a", undefined, `entity${iconOnly ? " icon-only" : ""}`);
   trigger.href = `https://www.wowhead.com/forever/${kind}=${id}`;

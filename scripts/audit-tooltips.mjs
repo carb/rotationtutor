@@ -10,6 +10,15 @@ const [profile,...rows] = execFileSync("go", ["run","-tags=with_db","scripts/too
 const player = tooltipProfile(profile);
 assert(player.value("AP") > 0 && player.value("MWB") > 0);
 assert.equal(player.talentPoints(14138),5);
+assert.equal(player.procParent(14157),14156);
+assert.equal(tooltipProfile().procParent(14157),14157);
+const ruthlessness = rows.find(([group,id])=>group==="Spells" && id===14156)[2];
+for (const rank of [1,2,3]) {
+  const p = tooltipProfile({...profile,talents:{14156:rank}});
+  const lines = tooltipLines(ruthlessness,p,p.procParent(14157));
+  assert(lines.some(line=>line.text===`Rank ${rank}/3`));
+  assert(lines.some(line=>line.text.includes(`${rank*20}%`)));
+}
 const groups = {};
 let formulaCount = 0;
 const plain = tooltipProfile();

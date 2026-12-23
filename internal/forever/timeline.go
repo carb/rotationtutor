@@ -121,11 +121,11 @@ func referenceSeeds(values []float64, logDPS float64) (int, int) {
 func comboSources(talents map[int32]int) map[int32]tutor.ComboSource {
 	sources := map[int32]tutor.ComboSource{}
 	for _, rule := range []struct {
-		talent, trigger, maxRank int32
-		builders                 []string
+		talent, maxRank int32
+		builders        []string
 	}{
-		{1329286, 1329285, 5, []string{"Shank"}},
-		{13976, 13977, 3, []string{"Garrote", "Ambush", "Cheap Shot"}},
+		{1329286, 5, []string{"Shank"}},
+		{13976, 3, []string{"Garrote", "Ambush", "Cheap Shot"}},
 	} {
 		rank := int32(talents[rule.talent])
 		source := tutor.ComboSource{Builders: rule.builders}
@@ -133,13 +133,45 @@ func comboSources(talents map[int32]int) map[int32]tutor.ComboSource {
 			chance := spelldata.Talent(rule.talent, rule.maxRank).EffectAt(1).FractionAt(rank)
 			source.Random = chance > 0 && chance < 1
 		}
-		sources[rule.talent], sources[rule.trigger] = source, source
+		sources[rule.talent] = source
 	}
 	// Ruthlessness never reaches 100%. Seal Fate requires a crit and
 	// Setup a dodge/resist even when their conditional chance reaches 100%.
-	for _, id := range []int32{14156, 14157, 13983, 15250} {
+	for _, id := range []int32{14156, 13983} {
 		sources[id] = tutor.ComboSource{Random: true}
 	}
 	sources[14186] = tutor.ComboSource{Random: true, OnBuilder: true}
+	for trigger, parent := range procParents(sources) {
+		sources[trigger] = sources[parent]
+	}
 	return sources
+}
+
+// WCL may name the triggered effect while WoWSims names its passive talent.
+// Ignore shared triggers rather than attributing them to an arbitrary talent.
+func procParents[T any](talents map[int32]T) map[int32]int32 {
+	parents := make(map[int32]int32)
+	for id := range talents {
+		spell := spelldata.Find(id)
+		if !spell.IsPassive() {
+			continue
+		}
+		for _, effect := range spell.Effects {
+			child := effect.TriggerID
+			if _, talent := talents[child]; child <= 0 || talent {
+				continue
+			}
+			if other, seen := parents[child]; seen && other != id {
+				parents[child] = 0
+			} else {
+				parents[child] = id
+			}
+		}
+	}
+	for child, parent := range parents {
+		if parent == 0 {
+			delete(parents, child)
+		}
+	}
+	return parents
 }

@@ -7,6 +7,7 @@ function tooltipProfile(sheet) {
     {getStat: id => sheet?.stats?.[id]},
     {getEquippedItem: slot => ({item: sheet?.weapons?.[slot]})},
     talents, {...sheet, done: sheet?.damage ? sheet : undefined});
+  player.procParent = id => sheet?.procParents?.[id] ?? id;
   return player;
 }
 

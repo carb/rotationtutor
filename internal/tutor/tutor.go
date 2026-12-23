@@ -85,13 +85,14 @@ type SimInput struct {
 	Entity Entity `json:"entity"`
 }
 type TooltipPlayer struct {
-	Stats   []float64      `json:"stats"`
-	Damage  []float64      `json:"damage"`
-	Healing float64        `json:"healing"`
-	Class   int32          `json:"playerClass"`
-	Form    int32          `json:"form"`
-	Talents map[int32]int  `json:"talents"`
-	Weapons map[int]Weapon `json:"weapons"`
+	ProcParents map[int32]int32 `json:"procParents,omitempty"`
+	Stats       []float64       `json:"stats"`
+	Damage      []float64       `json:"damage"`
+	Healing     float64         `json:"healing"`
+	Class       int32           `json:"playerClass"`
+	Form        int32           `json:"form"`
+	Talents     map[int32]int   `json:"talents"`
+	Weapons     map[int]Weapon  `json:"weapons"`
 }
 type Weapon struct {
 	Min   float64 `json:"weaponDamageMin"`

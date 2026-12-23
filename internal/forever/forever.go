@@ -660,5 +660,6 @@ func (c *Catalog) tooltipPlayer(req *pb.RaidSimRequest, gear core.Equipment) *tu
 			}
 		}
 	}
+	profile.ProcParents = procParents(profile.Talents)
 	return profile
 }

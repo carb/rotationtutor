@@ -69,3 +69,10 @@ func TestComboSourceRanks(t *testing.T) {
 		}
 	}
 }
+
+func TestProcParents(t *testing.T) {
+	parents := procParents(map[int32]int{14156: 3, 14179: 1, 13976: 2, 1329286: 5, 399956: 1})
+	if len(parents) != 4 || parents[14157] != 14156 || parents[14181] != 14179 || parents[13977] != 13976 || parents[1329285] != 1329286 {
+		t.Fatalf("expected only learned passive procs, got %v", parents)
+	}
+}
