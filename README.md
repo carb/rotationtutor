@@ -64,4 +64,8 @@ Implement `tutor.Analyzer` and register its constructor in the Fx `tutors` group
 
 See the [icon coverage audit](docs/icon-coverage.md) and [tooltip coverage audit](docs/tooltip-coverage.md) for verified assets, character-specific formulas, and remaining gaps.
 
+## License
+
+RotationTutor is available under the [MIT License](LICENSE).
+
 The engine links directly to [WoWSims Forever](https://github.com/wowsims/forever). The bundled Rogue APL and tooltip evaluator come from that revision under the [WoWSims MIT license](internal/forever/LICENSE-WoWSims). World of Warcraft icons are Blizzard artwork. See the audit for the artwork sources.
